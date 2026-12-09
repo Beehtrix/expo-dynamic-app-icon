@@ -21,6 +21,8 @@ export const {
   WarningAggregator,
   withAndroidManifest,
   withDangerousMod,
+  withInfoPlist,
+  withPodfileProperties,
   withXcodeProject,
 } = configPlugins;
 

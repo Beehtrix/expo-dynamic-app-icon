@@ -5,6 +5,8 @@ import * as path from "path";
 import {
   ConfigPlugin,
   withDangerousMod,
+  withInfoPlist,
+  withPodfileProperties,
   withXcodeProject,
 } from "./configPlugins";
 import {
@@ -221,7 +223,9 @@ export async function writeIosIconsAsync(
         "ios",
       );
       const fileName = getIconAssetFileName(name, variant);
-      const isTransparent = variant === "dark";
+      // Dark and tinted variants keep their transparency: iOS draws its own
+      // background behind them. Only the light icon must be opaque.
+      const isTransparent = variant !== "light";
       const { source } = await generateImageAsync(
         {
           projectRoot,
@@ -263,3 +267,53 @@ export const withIconImages: ConfigPlugin<{ icons: IconSet }> = (
     },
   ]);
 };
+
+/** Info.plist key with the iOS icon names, read by `getAvailableIcons()`. */
+export const INFO_PLIST_ICON_NAMES_KEY = "ExpoDynamicAppIconNames";
+/** Podfile.properties.json key read by the podspec. */
+export const PODFILE_ALLOW_SILENT_KEY = "expo-dynamic-app-icon.allowSilent";
+
+export function setIconInfoPlist(
+  infoPlist: Record<string, any>,
+  icons: IconSet,
+): Record<string, any> {
+  infoPlist[INFO_PLIST_ICON_NAMES_KEY] = getIosIconNames(icons);
+  return infoPlist;
+}
+
+export const withIconInfoPlist: ConfigPlugin<{ icons: IconSet }> = (
+  config,
+  { icons },
+) =>
+  withInfoPlist(config, (config) => {
+    config.modResults = setIconInfoPlist(config.modResults, icons);
+    return config;
+  });
+
+export function setAllowSilentProperty(
+  properties: Record<string, string>,
+  allowSilent: boolean,
+): Record<string, string> {
+  if (allowSilent) {
+    properties[PODFILE_ALLOW_SILENT_KEY] = "true";
+  } else {
+    delete properties[PODFILE_ALLOW_SILENT_KEY];
+  }
+  return properties;
+}
+
+/**
+ * The private alert-free API is compiled in only when `ios.allowSilent` is
+ * true: the podspec reads this property and sets a Swift compilation condition.
+ */
+export const withAllowSilent: ConfigPlugin<{ allowSilent: boolean }> = (
+  config,
+  { allowSilent },
+) =>
+  withPodfileProperties(config, (config) => {
+    config.modResults = setAllowSilentProperty(
+      config.modResults as Record<string, string>,
+      allowSilent,
+    ) as typeof config.modResults;
+    return config;
+  });

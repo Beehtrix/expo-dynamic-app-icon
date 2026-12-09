@@ -5,15 +5,21 @@ import xcode from "xcode";
 
 import { IconSet } from "../icons";
 import {
+  INFO_PLIST_ICON_NAMES_KEY,
+  PODFILE_ALLOW_SILENT_KEY,
   getMainApplicationTarget,
+  setAllowSilentProperty,
   setIconBuildSettings,
+  setIconInfoPlist,
   writeIosIconsAsync,
 } from "../ios";
 
 // Image resizing is @expo/image-utils' job; stub it so these tests stay fast.
 jest.mock("@expo/image-utils", () => ({
   generateImageAsync: jest.fn(async (_options: unknown, image: any) => ({
-    source: Buffer.from(`${image.width}x${image.height}`),
+    source: Buffer.from(
+      `${image.width}x${image.height} transparent=${!image.removeTransparency}`,
+    ),
     name: image.name,
   })),
 }));
@@ -180,5 +186,47 @@ describe(writeIosIconsAsync, () => {
       "AppIcon-red.appiconset",
       "AppIcon.appiconset",
     ]);
+  });
+
+  it("keeps transparency in dark and tinted variants only", async () => {
+    await writeIosIconsAsync(projectRoot, assetsPath, {
+      all: {
+        ios: { light: "./icon.png", dark: "./icon.png", tinted: "./icon.png" },
+      },
+    });
+    const read = (variant: string) =>
+      fs.readFileSync(
+        path.join(
+          assetsPath,
+          "AppIcon-all.appiconset",
+          `AppIcon-all-${variant}-1024x1024@1x.png`,
+        ),
+        "utf8",
+      );
+    expect(read("light")).toBe("1024x1024 transparent=false");
+    expect(read("dark")).toBe("1024x1024 transparent=true");
+    expect(read("tinted")).toBe("1024x1024 transparent=true");
+  });
+});
+
+describe(setIconInfoPlist, () => {
+  it("lists the icons that have an ios entry", () => {
+    const plist = setIconInfoPlist({ CFBundleName: "x" }, icons);
+    expect(plist[INFO_PLIST_ICON_NAMES_KEY]).toEqual(["red", "themed"]);
+    expect(plist.CFBundleName).toBe("x");
+  });
+});
+
+describe(setAllowSilentProperty, () => {
+  it("sets the podfile property only when allowed", () => {
+    expect(setAllowSilentProperty({}, true)).toEqual({
+      [PODFILE_ALLOW_SILENT_KEY]: "true",
+    });
+    expect(
+      setAllowSilentProperty(
+        { [PODFILE_ALLOW_SILENT_KEY]: "true", "expo.jsEngine": "hermes" },
+        false,
+      ),
+    ).toEqual({ "expo.jsEngine": "hermes" });
   });
 });

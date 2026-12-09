@@ -1,4 +1,12 @@
-import { resolveIcons, validateIcons } from "../icons";
+import {
+  DEFAULT_TYPES_FILE,
+  isOptionsForm,
+  looksLikeIconEntry,
+  resolveIcons,
+  resolveOptions,
+  validateIcons,
+  validateRetiredIcons,
+} from "../icons";
 
 const png = "./icon.png";
 
@@ -74,5 +82,146 @@ describe(validateIcons, () => {
     expect(() => validateIcons({ red: { ios: { dark: png } as any } })).toThrow(
       /needs a "light"/,
     );
+  });
+});
+
+describe(resolveOptions, () => {
+  it("accepts a plain map of icons (3.x form) with defaults", () => {
+    expect(resolveOptions({ red: { ios: png } })).toEqual({
+      icons: { red: { ios: png } },
+      allowSilent: false,
+      retiredIcons: [],
+      moveShortcuts: true,
+      typesFile: DEFAULT_TYPES_FILE,
+    });
+  });
+
+  it("accepts the icons form with platform options", () => {
+    expect(
+      resolveOptions({
+        icons: { red: { ios: png } },
+        ios: { allowSilent: true },
+        android: { retiredIcons: ["old"], moveShortcuts: false },
+        typesFile: false,
+      }),
+    ).toEqual({
+      icons: { red: { ios: png } },
+      allowSilent: true,
+      retiredIcons: ["old"],
+      moveShortcuts: false,
+      typesFile: false,
+    });
+  });
+
+  it("treats a 3.x icon named `icons` as an icon, not as options", () => {
+    const props = { icons: { ios: png, android: png }, red: { ios: png } };
+    expect(isOptionsForm(props)).toBe(false);
+    expect(resolveOptions(props).icons).toBe(props);
+    expect(
+      isOptionsForm({
+        icons: { ios: { light: png }, android: { foregroundImage: png } },
+      }),
+    ).toBe(false);
+  });
+
+  it("reads icons named `ios` or `android` inside the icons form", () => {
+    const props = {
+      icons: { ios: { ios: png }, android: { android: png } },
+    };
+    expect(isOptionsForm(props)).toBe(true);
+    expect(Object.keys(resolveOptions(props).icons)).toEqual([
+      "ios",
+      "android",
+    ]);
+  });
+
+  it("rejects unknown top-level keys in the icons form", () => {
+    expect(() =>
+      resolveOptions({ icons: { red: { ios: png } }, blue: { ios: png } }),
+    ).toThrow(/Unknown plugin option "blue"/);
+  });
+
+  it("validates option types", () => {
+    const icons = { red: { ios: png } };
+    expect(() =>
+      resolveOptions({ icons, ios: { allowSilent: "yes" } }),
+    ).toThrow(/allowSilent/);
+    expect(() =>
+      resolveOptions({ icons, android: { retiredIcons: "old" } }),
+    ).toThrow(/retiredIcons/);
+    expect(() => resolveOptions({ icons, typesFile: "types.ts" })).toThrow(
+      /typesFile/,
+    );
+  });
+});
+
+describe(looksLikeIconEntry, () => {
+  it("recognises single icon entries", () => {
+    expect(looksLikeIconEntry({ ios: png })).toBe(true);
+    expect(looksLikeIconEntry({ android: { foregroundImage: png } })).toBe(
+      true,
+    );
+    expect(looksLikeIconEntry({ red: { ios: png } })).toBe(false);
+    expect(looksLikeIconEntry({})).toBe(false);
+  });
+});
+
+describe("android options", () => {
+  it("accepts monochrome, background image and label", () => {
+    expect(() =>
+      validateIcons({
+        night: {
+          android: {
+            foregroundImage: png,
+            backgroundImage: png,
+            monochromeImage: png,
+            label: "Night",
+          },
+        },
+      }),
+    ).not.toThrow();
+  });
+
+  it("needs a background colour or image", () => {
+    expect(() =>
+      validateIcons({ night: { android: { foregroundImage: png } as any } }),
+    ).toThrow(/backgroundColor/);
+  });
+
+  it("rejects unknown android keys and empty labels", () => {
+    expect(() =>
+      validateIcons({
+        night: {
+          android: {
+            foregroundImage: png,
+            backgroundColor: "#000",
+            round: 1,
+          } as any,
+        },
+      }),
+    ).toThrow(/unknown Android option "round"/);
+    expect(() =>
+      validateIcons({
+        night: {
+          android: {
+            foregroundImage: png,
+            backgroundColor: "#000",
+            label: " ",
+          },
+        },
+      }),
+    ).toThrow(/label/);
+  });
+});
+
+describe(validateRetiredIcons, () => {
+  it("rejects names that are still icons or invalid", () => {
+    const icons = { red: { android: png } };
+    expect(() => validateRetiredIcons(["old"], icons)).not.toThrow();
+    expect(() => validateRetiredIcons(["Red"], icons)).toThrow(/both an icon/);
+    expect(() => validateRetiredIcons(["default"], icons)).toThrow(
+      /not a valid/,
+    );
+    expect(() => validateRetiredIcons(["a-b"], icons)).toThrow(/not a valid/);
   });
 });

@@ -8,8 +8,16 @@ export type IosIconSet =
   | { light: string; dark?: string; tinted?: string };
 
 export type AndroidAdaptiveIconConfig = {
+  /** Foreground layer (108dp canvas, artwork inside the central 66dp). */
   foregroundImage: string;
-  backgroundColor: string;
+  /** Background colour. Required unless `backgroundImage` is set. */
+  backgroundColor?: string;
+  /** Background layer image, drawn instead of `backgroundColor`. */
+  backgroundImage?: string;
+  /** Themed-icon layer for Android 13+: a white silhouette on transparency. */
+  monochromeImage?: string;
+  /** Launcher label while this icon is active. Default: the app name. */
+  label?: string;
 };
 
 export type AndroidIconSet = string | AndroidAdaptiveIconConfig;
@@ -20,6 +28,48 @@ export type IconSetProps = {
 };
 
 export type IconSet = Record<string, IconSetProps>;
+
+/** Plugin options in the 4.0 form: icons plus platform options. */
+export type DynamicAppIconOptions = {
+  icons: IconSet;
+  ios?: {
+    /**
+     * Compile in the private, alert-free iOS API (`_setAlternateIconName`).
+     * App Review guideline 2.5.1 allows public APIs only, and users report
+     * the alert appears on iOS 26.1+ anyway. Default: `false`.
+     */
+    allowSilent?: boolean;
+  };
+  android?: {
+    /**
+     * Names of icons you removed or renamed. Their launcher aliases are kept
+     * (with the primary icon) so users who had them selected keep a launcher
+     * entry, and are moved to the primary icon in the background.
+     */
+    retiredIcons?: string[];
+    /** Move dynamic and pinned shortcuts to the new launcher entry on a switch. Default: `true`. */
+    moveShortcuts?: boolean;
+  };
+  /**
+   * Where to write the generated `IconName` types, relative to the project
+   * root, or `false` to skip. Default: `"expo-dynamic-app-icon-env.d.ts"`.
+   */
+  typesFile?: string | false;
+};
+
+/** Everything the plugin accepts: the 4.0 form or a plain map of icons. */
+export type PluginProps = DynamicAppIconOptions | IconSet;
+
+export type ResolvedOptions = {
+  icons: IconSet;
+  allowSilent: boolean;
+  retiredIcons: string[];
+  moveShortcuts: boolean;
+  typesFile: string | false;
+};
+
+export const DEFAULT_TYPES_FILE = "expo-dynamic-app-icon-env.d.ts";
+const OPTION_KEYS = ["icons", "ios", "android", "typesFile"];
 
 /** Valid icon keys: an ASCII letter followed by letters, digits or underscores. */
 export const ICON_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -41,8 +91,118 @@ export class DynamicAppIconConfigError extends Error {
 const ADAPTIVE_COLOR_PATTERN =
   /^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
 /**
- * Normalise the plugin props into an icon set. Only the object form
+ * `true` when `value` is a single icon entry such as `{ ios: "a.png" }`: only
+ * `ios` / `android` keys whose values are an image path or a variant object
+ * (`{ light }` / `{ foregroundImage }`). A map of icons never matches, because
+ * its values are icon entries themselves.
+ */
+export function looksLikeIconEntry(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  const keys = Object.keys(value);
+  if (
+    !keys.length ||
+    !keys.every((key) => key === "ios" || key === "android")
+  ) {
+    return false;
+  }
+  return keys.every((key) => {
+    const entry = value[key];
+    return (
+      typeof entry === "string" ||
+      (isPlainObject(entry) && ("light" in entry || "foregroundImage" in entry))
+    );
+  });
+}
+
+/**
+ * `true` when the props use the 4.0 form `{ icons: { ... }, ios?, android? }`
+ * rather than a plain map of icons. A 3.x map with an icon named `icons` is
+ * told apart because its `icons` value is an icon entry, not a map.
+ */
+export function isOptionsForm(props: unknown): props is DynamicAppIconOptions {
+  return (
+    isPlainObject(props) &&
+    isPlainObject(props.icons) &&
+    !looksLikeIconEntry(props.icons)
+  );
+}
+
+/** Normalise the plugin props (either form) and validate the platform options. */
+export function resolveOptions(props: unknown): ResolvedOptions {
+  if (!isOptionsForm(props)) {
+    return {
+      icons: resolveIcons(props),
+      allowSilent: false,
+      retiredIcons: [],
+      moveShortcuts: true,
+      typesFile: DEFAULT_TYPES_FILE,
+    };
+  }
+  for (const key of Object.keys(props)) {
+    if (!OPTION_KEYS.includes(key)) {
+      throw new DynamicAppIconConfigError(
+        `Unknown plugin option "${key}". With the "icons" form, put every icon inside "icons"; other keys are ${OPTION_KEYS.filter(
+          (k) => k !== "icons",
+        )
+          .map((k) => `"${k}"`)
+          .join(", ")}.`,
+      );
+    }
+  }
+  const ios = props.ios ?? {};
+  const android = props.android ?? {};
+  if (!isPlainObject(ios) || !isPlainObject(android)) {
+    throw new DynamicAppIconConfigError(
+      'The "ios" and "android" plugin options must be objects.',
+    );
+  }
+  if (ios.allowSilent !== undefined && typeof ios.allowSilent !== "boolean") {
+    throw new DynamicAppIconConfigError(
+      '"ios.allowSilent" must be true or false.',
+    );
+  }
+  if (
+    android.moveShortcuts !== undefined &&
+    typeof android.moveShortcuts !== "boolean"
+  ) {
+    throw new DynamicAppIconConfigError(
+      '"android.moveShortcuts" must be true or false.',
+    );
+  }
+  const retired = android.retiredIcons ?? [];
+  if (
+    !Array.isArray(retired) ||
+    !retired.every((name) => typeof name === "string")
+  ) {
+    throw new DynamicAppIconConfigError(
+      '"android.retiredIcons" must be an array of icon names.',
+    );
+  }
+  const typesFile = props.typesFile ?? DEFAULT_TYPES_FILE;
+  if (
+    typesFile !== false &&
+    (typeof typesFile !== "string" || !typesFile.endsWith(".d.ts"))
+  ) {
+    throw new DynamicAppIconConfigError(
+      '"typesFile" must be a path ending in ".d.ts", or false.',
+    );
+  }
+  return {
+    icons: props.icons,
+    allowSilent: ios.allowSilent === true,
+    retiredIcons: retired,
+    moveShortcuts: android.moveShortcuts !== false,
+    typesFile,
+  };
+}
+
+/**
+ * Normalise a plain map of icons. Only the object form
  * (`{ [name]: { ios?, android? } }`) is supported.
  */
 export function resolveIcons(props: unknown): IconSet {
@@ -161,8 +321,22 @@ function validateAndroidEntry(name: string, android: unknown) {
     }
     return;
   }
-  if (android && typeof android === "object" && !Array.isArray(android)) {
-    const adaptive = android as Record<string, unknown>;
+  if (isPlainObject(android)) {
+    const adaptive = android;
+    const known = [
+      "foregroundImage",
+      "backgroundColor",
+      "backgroundImage",
+      "monochromeImage",
+      "label",
+    ];
+    for (const key of Object.keys(adaptive)) {
+      if (!known.includes(key)) {
+        throw new DynamicAppIconConfigError(
+          `Icon "${name}": unknown Android option "${key}". Supported: ${known.join(", ")}.`,
+        );
+      }
+    }
     if (
       typeof adaptive.foregroundImage !== "string" ||
       !adaptive.foregroundImage
@@ -171,7 +345,23 @@ function validateAndroidEntry(name: string, android: unknown) {
         `Icon "${name}": the "android" object needs a "foregroundImage" path.`,
       );
     }
-    if (
+    for (const key of ["backgroundImage", "monochromeImage"]) {
+      if (
+        adaptive[key] !== undefined &&
+        (typeof adaptive[key] !== "string" || !adaptive[key])
+      ) {
+        throw new DynamicAppIconConfigError(
+          `Icon "${name}": "${key}" must be an image path.`,
+        );
+      }
+    }
+    if (adaptive.backgroundColor === undefined) {
+      if (adaptive.backgroundImage === undefined) {
+        throw new DynamicAppIconConfigError(
+          `Icon "${name}": the "android" object needs a "backgroundColor" (or a "backgroundImage").`,
+        );
+      }
+    } else if (
       typeof adaptive.backgroundColor !== "string" ||
       !ADAPTIVE_COLOR_PATTERN.test(adaptive.backgroundColor)
     ) {
@@ -179,11 +369,39 @@ function validateAndroidEntry(name: string, android: unknown) {
         `Icon "${name}" has invalid backgroundColor "${String(adaptive.backgroundColor)}". Use a hex color such as "#FFFFFF" or "#FF000000".`,
       );
     }
+    if (
+      adaptive.label !== undefined &&
+      (typeof adaptive.label !== "string" || !adaptive.label.trim())
+    ) {
+      throw new DynamicAppIconConfigError(
+        `Icon "${name}": "label" must be a non-empty string.`,
+      );
+    }
     return;
   }
   throw new DynamicAppIconConfigError(
     `Icon "${name}": "android" must be an image path or an object with "foregroundImage" and "backgroundColor".`,
   );
+}
+
+/** Validate `android.retiredIcons` against the configured icons. */
+export function validateRetiredIcons(retired: string[], icons: IconSet) {
+  const active = new Set(Object.keys(icons).map((name) => name.toLowerCase()));
+  for (const name of retired) {
+    if (
+      !ICON_NAME_PATTERN.test(name) ||
+      RESERVED_ICON_NAMES.includes(name.toLowerCase())
+    ) {
+      throw new DynamicAppIconConfigError(
+        `"android.retiredIcons" contains "${name}", which is not a valid icon name.`,
+      );
+    }
+    if (active.has(name.toLowerCase())) {
+      throw new DynamicAppIconConfigError(
+        `"${name}" is both an icon and in "android.retiredIcons". Remove it from one of them.`,
+      );
+    }
+  }
 }
 
 function suggestName(name: string): string {

@@ -1,28 +1,50 @@
 import { withIconAndroidImages, withIconAndroidManifest } from "./android";
 import { ConfigPlugin } from "./configPlugins";
-import { IconSet, resolveIcons, validateIcons } from "./icons";
-import { withIconImages, withIconXcodeProject } from "./ios";
+import {
+  PluginProps,
+  resolveOptions,
+  validateIcons,
+  validateRetiredIcons,
+} from "./icons";
+import {
+  withAllowSilent,
+  withIconImages,
+  withIconInfoPlist,
+  withIconXcodeProject,
+} from "./ios";
 import { writeIconNameTypes } from "./types";
 
 export type {
   AndroidAdaptiveIconConfig,
+  DynamicAppIconOptions,
   IconSet,
   IconSetProps,
   IosIconSet,
+  PluginProps,
 } from "./icons";
 
-const withDynamicIcon: ConfigPlugin<IconSet | void> = (config, props) => {
-  const icons = resolveIcons(props);
+const withDynamicIcon: ConfigPlugin<PluginProps | void> = (config, props) => {
+  const options = resolveOptions(props);
+  const { icons } = options;
   validateIcons(icons);
+  validateRetiredIcons(options.retiredIcons, icons);
 
-  writeIconNameTypes(Object.keys(icons));
+  const projectRoot: string =
+    (config as any)._internal?.projectRoot ?? process.cwd();
+  writeIconNameTypes(Object.keys(icons), projectRoot, options.typesFile);
 
   // iOS
   config = withIconXcodeProject(config, { icons });
   config = withIconImages(config, { icons });
+  config = withIconInfoPlist(config, { icons });
+  config = withAllowSilent(config, { allowSilent: options.allowSilent });
 
   // Android
-  config = withIconAndroidManifest(config, { icons });
+  config = withIconAndroidManifest(config, {
+    icons,
+    retiredIcons: options.retiredIcons,
+    moveShortcuts: options.moveShortcuts,
+  });
   config = withIconAndroidImages(config, { icons });
 
   return config;
