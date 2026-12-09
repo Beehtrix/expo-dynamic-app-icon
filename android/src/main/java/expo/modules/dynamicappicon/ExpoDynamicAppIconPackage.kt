@@ -1,11 +1,20 @@
 package expo.modules.dynamicappicon
 
+import android.app.Application
 import android.content.Context
+import expo.modules.core.interfaces.ApplicationLifecycleListener
 import expo.modules.core.interfaces.Package
-import expo.modules.core.interfaces.ReactActivityLifecycleListener
 
 class ExpoDynamicAppIconPackage : Package {
-  override fun createReactActivityLifecycleListeners(activityContext: Context): List<ReactActivityLifecycleListener> {
-    return listOf(ExpoDynamicAppIconReactActivityLifecycleListener())
+  override fun createApplicationLifecycleListeners(context: Context): List<ApplicationLifecycleListener> {
+    return listOf(
+      object : ApplicationLifecycleListener {
+        override fun onCreate(application: Application) {
+          // Runs before any activity: repairs installs upgraded from 3.x and
+          // starts watching for the app going to the background.
+          IconController.init(application)
+        }
+      },
+    )
   }
 }

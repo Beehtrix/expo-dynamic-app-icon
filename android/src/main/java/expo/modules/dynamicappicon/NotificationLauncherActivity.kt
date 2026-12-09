@@ -6,14 +6,12 @@ import android.os.Bundle
 import android.util.Log
 
 /**
- * Trampoline activity for notification taps.
+ * Trampoline activity for notification taps (kept for compatibility).
  *
- * Libraries such as Notifee open the app via an explicit activity class. While a non-default icon
- * is active, `MainActivity` is disabled and the enabled launcher entry is an `activity-alias`, so
- * neither can be used as an explicit class. This activity is a real class that is never disabled;
- * it forwards to the currently enabled launcher entry, preserving extras and data.
- *
- * Usage (Notifee): `pressAction: { id: 'default', launchActivity: 'expo.modules.dynamicappicon.NotificationLauncherActivity' }`
+ * Since 4.0 `MainActivity` is never disabled, so libraries such as Notifee can
+ * target `MainActivity` directly again. Apps that point `launchActivity` at
+ * this class keep working: it forwards to the launcher entry that is enabled
+ * now, preserving extras and data.
  */
 class NotificationLauncherActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {

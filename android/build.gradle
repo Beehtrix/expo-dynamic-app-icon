@@ -1,7 +1,9 @@
 apply plugin: 'com.android.library'
 
+def packageJson = new groovy.json.JsonSlurper().parse(new File(projectDir, "../package.json"))
+
 group = 'expo.modules.dynamicappicon'
-version = '3.0.2'
+version = packageJson.version
 
 def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
 apply from: expoModulesCorePlugin
@@ -35,9 +37,16 @@ android {
   namespace "expo.modules.dynamicappicon"
   defaultConfig {
     versionCode 1
-    versionName "3.0.2"
+    versionName packageJson.version
+  }
+  testOptions {
+    unitTests.returnDefaultValues = true
   }
   lintOptions {
     abortOnError false
   }
+}
+
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
 }
