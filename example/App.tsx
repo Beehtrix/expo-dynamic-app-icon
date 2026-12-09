@@ -1,112 +1,167 @@
+import { useEffect, useRef, useState } from "react";
 import {
-  addIconChangeListener,
-  AppIconName,
-  ApplyMode,
-  getAvailableIcons,
-  getIconState,
-  IconName,
-  IconState,
-  isIconError,
-  isSupported,
-  setAppIcon,
-} from "@howincodes/expo-dynamic-app-icon";
-import { useCallback, useEffect, useState } from "react";
-import {
-  AppState,
-  Button,
+  Platform,
   Pressable,
+  SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
+  useColorScheme,
   View,
 } from "react-native";
 
-const MODES: ApplyMode[] = ["background", "nextLaunch", "now"];
+import { BrandMark } from "./src/components/BrandMark";
+import { type TabKey, TabBar } from "./src/components/TabBar";
+import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen";
+import { HomeScreen } from "./src/screens/HomeScreen";
+import { SchedulesScreen } from "./src/screens/SchedulesScreen";
+import { type SchemePref, ShowcaseProvider, useShowcase } from "./src/store";
+import { dark, light, ThemeContext } from "./src/theme";
 
 export default function App() {
-  const [state, setState] = useState<IconState | null>(null);
-  const [mode, setMode] = useState<ApplyMode>("background");
-  const [log, setLog] = useState<string[]>([]);
-  const available = getAvailableIcons();
+  return (
+    <ShowcaseProvider>
+      <Shell />
+    </ShowcaseProvider>
+  );
+}
 
-  const note = (line: string) =>
-    setLog((lines) => [`${new Date().toLocaleTimeString()} ${line}`, ...lines].slice(0, 12));
+const SCHEME_LABEL: Record<SchemePref, string> = {
+  system: "Auto",
+  light: "Light",
+  dark: "Dark",
+};
 
-  const refresh = useCallback(async () => setState(await getIconState()), []);
+const NEXT_SCHEME: Record<SchemePref, SchemePref> = {
+  system: "light",
+  light: "dark",
+  dark: "system",
+};
+
+function Shell() {
+  const showcase = useShowcase();
+  const system = useColorScheme();
+  const scheme =
+    showcase.schemePref === "system"
+      ? system === "dark"
+        ? "dark"
+        : "light"
+      : showcase.schemePref;
+  const t = scheme === "dark" ? dark : light;
+
+  const [tab, setTab] = useState<TabKey>("home");
+  const scroll = useRef<ScrollView>(null);
+
+  // Errors seen on the Diagnostics tab; the rest shows as a badge.
+  const [seenErrors, setSeenErrors] = useState(0);
+  const errorCount = showcase.errors.length;
+  useEffect(() => {
+    if (tab === "diagnostics") setSeenErrors(errorCount);
+    else if (errorCount < seenErrors) setSeenErrors(errorCount);
+  }, [tab, errorCount, seenErrors]);
+
+  // A handled deep link brings Diagnostics forward so it is visible on screen recordings.
+  const linkCount = showcase.linkCount;
+  useEffect(() => {
+    if (linkCount > 0) setTab("diagnostics");
+  }, [linkCount]);
 
   useEffect(() => {
-    refresh();
-    const subscription = addIconChangeListener((event) => {
-      note(`event ${event.type}: current=${event.current} pending=${event.pending}`);
-      setState(event);
-    });
-    const appState = AppState.addEventListener("change", (next) => {
-      if (next === "active") refresh();
-    });
-    return () => {
-      subscription.remove();
-      appState.remove();
-    };
-  }, [refresh]);
-
-  const choose = async (name: AppIconName | null) => {
-    try {
-      const selected = await setAppIcon(name, { apply: mode });
-      note(`setAppIcon(${name ?? "null"}, ${mode}) -> ${selected}`);
-    } catch (error) {
-      note(isIconError(error) ? `rejected ${error.code}: ${error.message}` : `error ${String(error)}`);
-    }
-    refresh();
-  };
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [tab]);
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>expo-dynamic-app-icon 4.0</Text>
-      <Text testID="supported">isSupported: {String(isSupported())}</Text>
-      <Text testID="state">
-        current: {state?.current ?? "…"} · pending: {String(state?.pending ?? null)}
-        {state?.pendingApply ? ` (${state.pendingApply})` : ""} · selected: {state?.selected ?? "…"}
-      </Text>
-
-      <View style={styles.row}>
-        {MODES.map((m) => (
-          <Pressable
-            key={m}
-            onPress={() => setMode(m)}
-            style={[styles.chip, m === mode && styles.chipOn]}
-          >
-            <Text style={m === mode ? styles.chipTextOn : undefined}>{m}</Text>
-          </Pressable>
-        ))}
-      </View>
-
-      <Button title="Default icon" onPress={() => choose(null)} />
-      {available.map((name) => (
-        <Button key={name} title={`Use "${name}"`} onPress={() => choose(name)} />
-      ))}
-      <Button
-        title="Unknown icon (rejects UNKNOWN_ICON)"
-        onPress={() => choose("doesNotExist" as IconName)}
+    <ThemeContext.Provider value={t}>
+      <StatusBar
+        barStyle={scheme === "dark" ? "light-content" : "dark-content"}
+        backgroundColor="transparent"
+        translucent
       />
-      <Button title="Refresh state" onPress={refresh} />
+      <SafeAreaView style={[styles.root, { backgroundColor: t.bg }]}>
+        <View style={styles.header}>
+          <BrandMark size={34} />
+          <View style={styles.headerText}>
+            <Text style={[styles.scope, { color: t.faint }]}>@howincodes/</Text>
+            <Text style={[styles.pkg, { color: t.text }]} numberOfLines={1}>
+              expo-dynamic-app-icon
+            </Text>
+          </View>
+          <Pressable
+            testID="scheme"
+            accessibilityRole="button"
+            accessibilityLabel={`Appearance: ${SCHEME_LABEL[showcase.schemePref]}. Tap to change.`}
+            onPress={() => showcase.setSchemePref(NEXT_SCHEME[showcase.schemePref])}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.schemeButton,
+              { backgroundColor: t.surfaceAlt, opacity: pressed ? 0.7 : 1 },
+            ]}
+          >
+            <View style={[styles.schemeDot, { borderColor: t.text }]}>
+              <View style={[styles.schemeHalf, { backgroundColor: t.text }]} />
+            </View>
+            <Text style={[styles.schemeText, { color: t.text }]}>
+              {SCHEME_LABEL[showcase.schemePref]}
+            </Text>
+          </Pressable>
+        </View>
 
-      <Text style={styles.subtitle}>Log</Text>
-      {log.map((line, i) => (
-        <Text key={i} style={styles.log}>
-          {line}
-        </Text>
-      ))}
-    </ScrollView>
+        <ScrollView
+          ref={scroll}
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          {tab === "home" ? <HomeScreen /> : null}
+          {tab === "schedules" ? <SchedulesScreen /> : null}
+          {tab === "diagnostics" ? <DiagnosticsScreen /> : null}
+        </ScrollView>
+
+        <TabBar
+          value={tab}
+          onChange={setTab}
+          badges={{ diagnostics: Math.max(0, errorCount - seenErrors) }}
+        />
+      </SafeAreaView>
+    </ThemeContext.Provider>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 24, paddingTop: 72, gap: 10, backgroundColor: "white" },
-  title: { fontSize: 20, fontWeight: "600" },
-  subtitle: { marginTop: 12, fontWeight: "600" },
-  row: { flexDirection: "row", gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: "#999" },
-  chipOn: { backgroundColor: "#141B2D", borderColor: "#141B2D" },
-  chipTextOn: { color: "white" },
-  log: { fontFamily: "Courier", fontSize: 12 },
+  root: {
+    flex: 1,
+    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0,
+  },
+  flex: { flex: 1 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 6,
+  },
+  headerText: { flex: 1, minWidth: 0 },
+  scope: { fontSize: 12, fontWeight: "500" },
+  pkg: { fontSize: 15, fontWeight: "700", letterSpacing: -0.3 },
+  schemeButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  schemeDot: {
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    overflow: "hidden",
+    alignItems: "flex-end",
+  },
+  schemeHalf: { width: "50%", height: "100%" },
+  schemeText: { fontSize: 12, fontWeight: "600" },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32 },
 });
