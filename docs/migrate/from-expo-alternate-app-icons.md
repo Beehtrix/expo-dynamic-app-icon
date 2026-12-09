@@ -9,7 +9,7 @@ Both packages use the same approach: a config plugin that writes the native file
 - State and events: `getIconState()` returns `current`, `pending` and `selected`, and `addIconChangeListener()` tells you when a change is queued or applied. There is also a `useAppIcon()` hook and a ready-made `<AppIconPicker />`.
 - Android timing you can choose: `apply: "background"` (default), `"nextLaunch"` or `"now"`. A queued change is saved to disk, so it survives the app process being killed.
 - Typed errors: `setAppIcon` rejects with an `IconError` that has a `code` (`UNKNOWN_ICON`, `NOT_SUPPORTED`, `APP_NOT_ACTIVE`, and so on). An unknown icon name is rejected on both platforms.
-- iOS 26 Liquid Glass `.icon` files as alternates, and `getAvailableIcons()` to list the icons built into the app. <!-- VERIFY: option name (ios.icon) -->
+- iOS 26 Liquid Glass `.icon` files as alternates, and `getAvailableIcons()` to list the icons built into the app.
 - Per-icon Android `label`, icon schedules, a web favicon switcher, a Jest mock and a `doctor` command that checks your config.
 
 Things that differ: `supportsAlternateIcons` is the function `isSupported()` here, and our minimum is Expo SDK 53 (theirs is SDK 51).
@@ -21,14 +21,14 @@ Their plugin takes an **array** of icons, each with a `name`. Ours takes an **ob
 | `expo-alternate-app-icons` | `@howincodes/expo-dynamic-app-icon` 4.0 |
 | --- | --- |
 | Plugin string `"expo-alternate-app-icons"` | `"@howincodes/expo-dynamic-app-icon"` |
-| Options: array of `{ name, ios, android }` | Options: `{ icons: { "<name>": { ios, android } } }`. <!-- VERIFY: option name (icons wrapper; a plain map of icons also works) --> |
+| Options: array of `{ name, ios, android }` | Options: `{ icons: { "<name>": { ios, android } } }`. |
 | `name: "IconA"` (turned into PascalCase for you) | The key, used exactly as you write it: `"IconA"`. Letters, digits and `_` only. |
 | `ios: "./a.png"` | `ios: "./a.png"` (same) |
 | `ios: { light, dark, tinted }` (all three required) | `ios: { light, dark?, tinted? }` (only `light` is required) |
 | `android: { foregroundImage, backgroundColor }` | `android: { foregroundImage, backgroundColor }` (same) |
-| `android.backgroundImage`, `android.monochromeImage` (from Expo's `adaptiveIcon` type) | `android.backgroundImage`, `android.monochromeImage` <!-- VERIFY: option name (android.backgroundImage, android.monochromeImage) --> |
+| `android.backgroundImage`, `android.monochromeImage` (from Expo's `adaptiveIcon` type) | `android.backgroundImage`, `android.monochromeImage` |
 | Array of plain paths, such as `["./a.png", "./b.png"]` (name from file name) | Not supported. Write one object entry per icon. |
-| (none) | `android.label`, `ios.icon` (Liquid Glass), `ios.allowSilent`, `android.retiredIcons`, `typesFile` <!-- VERIFY: option name (android.label, ios.icon, ios.allowSilent, android.retiredIcons, typesFile) --> |
+| (none) | `android.label`, `ios.icon` (Liquid Glass), `ios.allowSilent`, `android.retiredIcons`, `typesFile` |
 
 Before:
 
@@ -107,7 +107,7 @@ When the change happens on Android: `expo-alternate-app-icons` switches at once.
 5. Change the imports and calls using the API table. Wrap `setAppIcon` in `try`/`catch`.
 6. Check the setup: `npx expo-dynamic-app-icon doctor`
 7. Regenerate the native projects: `npx expo prebuild --clean`, then build again (`npx expo run:ios`, `npx expo run:android` or an EAS build). A JavaScript reload is not enough.
-8. Commit the generated `expo-dynamic-app-icon-env.d.ts` (the typed icon names) and make sure your `tsconfig.json` includes it. <!-- VERIFY: option name (typesFile default expo-dynamic-app-icon-env.d.ts) -->
+8. Commit the generated `expo-dynamic-app-icon-env.d.ts` (the typed icon names) and make sure your `tsconfig.json` includes it.
 
 ## 4. Android alias names
 
@@ -124,7 +124,7 @@ So if each key is spelled exactly like the PascalCase name your old config produ
 
 If you do have to rename an icon:
 
-- List the old name in `android.retiredIcons`, so users who had it selected keep a launcher entry. The app moves them to the primary icon on the next launch. <!-- VERIFY: option name (android.retiredIcons) -->
+- List the old name in `android.retiredIcons`, so users who had it selected keep a launcher entry. The app moves them to the primary icon on the next launch.
 - Otherwise those users may lose the icon until they reinstall.
 
 Both packages leave `MainActivity` enabled, so deep links and notification taps keep working through the switch.
@@ -136,5 +136,5 @@ Both packages leave `MainActivity` enabled, so deep links and notification taps 
 - **Plain-path arrays are gone.** Each icon needs an entry with a key.
 - **Do not use bare `expo prebuild` without `--clean`** if you keep `android/` and `ios/` in git. Old alias entries from the previous package can stay in the manifest. If you cannot clean, remove the old `.MainActivity<Name>` aliases and old alternate icon sets from `Images.xcassets` by hand.
 - **Expo Go.** The native module is missing there. Calls do nothing, log one warning, and `isSupported()` returns `false`. Use a development build.
-- **iOS system alert.** Both packages use Apple's public API, so iOS shows its alert on every change. Ours has an optional private-API path (`ios.allowSilent`). It is off by default, not reliable on iOS 26.1 and later, and can be rejected in App Review, so read the README before turning it on. <!-- VERIFY: option name (ios.allowSilent) -->
+- **iOS system alert.** Both packages use Apple's public API, so iOS shows its alert on every change. Ours has an optional private-API path (`ios.allowSilent`). It is off by default, not reliable on iOS 26.1 and later, and can be rejected in App Review, so read the README before turning it on.
 - **Icon changes need a native build.** Neither package can add icons with an over-the-air update.

@@ -12,7 +12,7 @@ Our config plugin runs at `npx expo prebuild`, so the app needs Expo's tooling:
 ## Why switch
 
 - No manual native setup: no `appicon.co` export, no `Contents.json` edits, no manifest edits, no `Info.plist` edits. One 1024×1024 PNG per icon is enough.
-- iOS 18 dark and tinted variants and Android adaptive icons are generated from your config. <!-- VERIFY: option name (android.monochromeImage for the themed layer) -->
+- iOS 18 dark and tinted variants and Android adaptive icons are generated from your config.
 - On Android, the change is applied when the user leaves the app and is saved to disk, and `MainActivity` is never disabled. The old package's own issue tracker lists the process shutting down after a change and notification taps that do not open the app. Neither applies here.
 - Notifee-style notification taps work without per-alias Java classes.
 - The promise rejects with a typed `IconError` that has a `code`, instead of string messages like `ANDROID:ICON_INVALID`.
@@ -30,7 +30,7 @@ Our config plugin runs at `npx expo prebuild`, so the app needs Expo's tooling:
 | Android: one `<activity-alias android:name=".MainActivity<Name>">` per icon | Written for you: `<package>.MainActivity<key>` |
 | Android: `.MainActivityDefault` alias with `enabled="true"`, `LAUNCHER` removed from `MainActivity` | Written for you |
 | Android: `MainActivity<KEY>.java` classes for notification libraries | Not needed. Delete them. |
-| (none) | `android.monochromeImage`, `android.backgroundImage`, `android.label`, `ios.icon` (Liquid Glass), `ios.allowSilent`, `android.retiredIcons`, `typesFile` <!-- VERIFY: option name (android.monochromeImage, android.backgroundImage, android.label, ios.icon, ios.allowSilent, android.retiredIcons, typesFile) --> |
+| (none) | `android.monochromeImage`, `android.backgroundImage`, `android.label`, `ios.icon` (Liquid Glass), `ios.allowSilent`, `android.retiredIcons`, `typesFile` |
 
 The icon name you used in your manifest (`.MainActivityLight` means `Light`) and in `CFBundleAlternateIcons` becomes the key:
 
@@ -43,7 +43,7 @@ The icon name you used in your manifest (`.MainActivityLight` means `Light`) and
   }
 } }]
 ```
-<!-- VERIFY: option name (icons wrapper; a plain map of icons also works) -->
+
 
 Keep the same names, spelled the same way (see the Android alias section).
 
@@ -95,21 +95,21 @@ Search your code for the string `"Default"`: it is `"DEFAULT"` now. Also check a
 6. Replace the imports and calls (section 2). Wrap `setAppIcon` in `try`/`catch`.
 7. Check the setup: `npx expo-dynamic-app-icon doctor`
 8. Run `npx expo prebuild --clean`, then build again (`npx expo run:ios`, `npx expo run:android` or an EAS build).
-9. Commit the generated `expo-dynamic-app-icon-env.d.ts` (the typed icon names) and make sure your `tsconfig.json` includes it. <!-- VERIFY: option name (typesFile default expo-dynamic-app-icon-env.d.ts) -->
+9. Commit the generated `expo-dynamic-app-icon-env.d.ts` (the typed icon names) and make sure your `tsconfig.json` includes it.
 
 ## 4. Android alias names
 
 Android remembers which launcher entry is enabled by its component name. `react-native-change-icon` tells you to name aliases `.MainActivity<Name>` and a default alias `.MainActivityDefault`. This package uses the pattern `<package>.MainActivity<key>` and `<package>.MainActivityDefault`, so if your keys are spelled exactly like your old `<Name>` values, the alias names are identical and users keep their selected icon.
 
-If a name has to change (for example the old name had a hyphen, which is not allowed, or two names differed only by case), list the old name in `android.retiredIcons`. Users who had it selected then keep a launcher entry, and the app moves them to the primary icon on the next launch. <!-- VERIFY: option name (android.retiredIcons) -->
+If a name has to change (for example the old name had a hyphen, which is not allowed, or two names differed only by case), list the old name in `android.retiredIcons`. Users who had it selected then keep a launcher entry, and the app moves them to the primary icon on the next launch.
 
 Names must start with a letter and use only letters, digits and `_`. `Default` (any case) is reserved, because `getAppIcon()` returns `"DEFAULT"` for the primary icon.
 
 ## 5. Gotchas
 
-- **The first launch after the update.** Some installs have `MainActivity` disabled or a second enabled launcher entry from the old setup. 4.0 re-enables `MainActivity` before the first screen and removes a duplicate entry the next time the user leaves the app. <!-- VERIFY: launcher repair also covers state left by react-native-change-icon, not only by 3.x -->
+- **The first launch after the update.** Some installs have `MainActivity` disabled or a second enabled launcher entry from the old setup. 4.0 re-enables `MainActivity` before the first screen and removes a duplicate entry the next time the user leaves the app.
 - **Android timing.** By default the change is applied when the user leaves the app. `react-native-change-icon` enabled the new alias at once and disabled the old one on the next pause. For an immediate change use `{ apply: "now" }` (some launchers then close the app or briefly show both icons).
-- **No "already used" error.** The old package rejected when you picked the icon that was already active (`ICON_ALREADY_USED`). Do not rely on that: compare with `getIconState().selected` first if you need the check. <!-- VERIFY: setAppIcon behaviour when the icon is already selected -->
-- **iOS alert.** iOS shows its own alert when the icon changes, as before. Ours has an optional private-API path (`ios.allowSilent`), off by default, not reliable on iOS 26.1 and later and risky in App Review. <!-- VERIFY: option name (ios.allowSilent) -->
+- **No "already used" error.** The old package rejected when you picked the icon that was already active (`ICON_ALREADY_USED`). Do not rely on that: compare with `getIconState().selected` first if you need the check.
+- **iOS alert.** iOS shows its own alert when the icon changes, as before. Ours has an optional private-API path (`ios.allowSilent`), off by default, not reliable on iOS 26.1 and later and risky in App Review.
 - **Expo Go.** The native module is missing there. Calls do nothing, log one warning, and `isSupported()` returns `false`. Use a development build.
 - **Icon changes need a native build.** They cannot be added with an over-the-air update.

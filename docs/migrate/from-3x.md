@@ -44,7 +44,7 @@ try {
 }
 ```
 
-An unhandled rejection will show up in your logs, so search for every `setAppIcon` call. The codes are `UNKNOWN_ICON`, `NOT_SUPPORTED`, `NOT_CONFIGURED`, `INVALID_ARGUMENT`, `APP_NOT_ACTIVE`, `ICON_CHANGE_IN_PROGRESS`, `IOS_FAILED`, `ANDROID_FAILED` and `WEB_FAILED`. <!-- VERIFY: ICON_CHANGE_IN_PROGRESS is in the final IconErrorCode list -->
+An unhandled rejection will show up in your logs, so search for every `setAppIcon` call. The codes are `UNKNOWN_ICON`, `NOT_SUPPORTED`, `NOT_CONFIGURED`, `INVALID_ARGUMENT`, `APP_NOT_ACTIVE`, `ICON_CHANGE_IN_PROGRESS`, `IOS_FAILED`, `ANDROID_FAILED` and `WEB_FAILED`.
 
 Two cases that used to look like success or like `false` now have a code:
 
@@ -88,7 +88,7 @@ Run `npx expo-dynamic-app-icon doctor` to see all problems at once.
 In 3.x each alternate icon is an alias named `<package>.MainActivity<key>`. 4.0 keeps exactly those names, so users who picked an icon keep it. What changes:
 
 - The launcher entry for the primary icon moves from `MainActivity` to a new alias, `<package>.MainActivityDefault`. `MainActivity` stays enabled and keeps your deep links.
-- **Automatic repair.** On the first launch after the update, 4.0 re-enables `MainActivity` before the first screen if 3.x disabled it. If the old setup left two enabled launcher entries, the extra one is removed the next time the user leaves the app, never while it is in the foreground. Users keep the icon they chose. <!-- VERIFY: launcher repair wording -->
+- **Automatic repair.** On the first launch after the update, 4.0 re-enables `MainActivity` before the first screen if 3.x disabled it. If the old setup left two enabled launcher entries, the extra one is removed the next time the user leaves the app, never while it is in the foreground. Users keep the icon they chose.
 - Notification libraries that open `MainActivity` directly (Notifee `launchActivity: "default"`) work now. The `NotificationLauncherActivity` trampoline from 3.x is still included, so you can leave your code as it is.
 
 ### The rename hazard
@@ -103,7 +103,7 @@ To avoid that, keep valid names unchanged. For a name that must change, list the
   "android": { "retiredIcons": ["dark-mode"] }
 }]
 ```
-<!-- VERIFY: option name (icons wrapper, android.retiredIcons) -->
+
 
 The plugin then keeps a launcher entry for the old name. On the next launch the app moves those users to the primary icon, and the old entry is removed when they next leave the app. Do this for every old name that users might still have selected, and keep it in the config for several app versions.
 
@@ -114,10 +114,10 @@ An icon can have only an `ios` entry or only an `android` entry. In 3.x an icon 
 ## 6. Other changes
 
 - **Android resource names.** Single-image icons are written as `ic_launcher_dynamic_<name>.png`, and adaptive layers move into the `mipmap-*` folders. If your own native code refers to the old file names, update it. `prebuild --clean` removes the old files.
-- **Typed names.** Commit the generated `expo-dynamic-app-icon-env.d.ts` and keep it in your `tsconfig.json` includes (the Expo template's `**/*.ts` covers it). <!-- VERIFY: option name (typesFile default expo-dynamic-app-icon-env.d.ts) -->
+- **Typed names.** Commit the generated `expo-dynamic-app-icon-env.d.ts` and keep it in your `tsconfig.json` includes (the Expo template's `**/*.ts` covers it).
 - **iOS tinted variants** keep their transparency instead of being flattened onto white. Check that your tinted images look right on a transparent background.
-- **iOS private API.** If you rely on the alert-free change, set `ios.allowSilent: true` and read the README first: it is private API, app review can reject it, and users report it does not work on iOS 26.1 and later. <!-- VERIFY: option name (ios.allowSilent) -->
-- **New options** you can use now: `ios.icon` (Liquid Glass `.icon`), `android.monochromeImage`, `android.backgroundImage` and `android.label`. <!-- VERIFY: option name (ios.icon, android.monochromeImage, android.backgroundImage, android.label) -->
+- **iOS private API.** If you rely on the alert-free change, set `ios.allowSilent: true` and read the README first: it is private API, app review can reject it, and users report it does not work on iOS 26.1 and later.
+- **New options** you can use now: `ios.icon` (Liquid Glass `.icon`), `android.monochromeImage`, `android.backgroundImage` and `android.label`.
 
 ## Steps
 
