@@ -50,7 +50,7 @@ it("applies the schedule on mount", async () => {
 
 it("runs again when the app returns to the foreground, with the latest rules", async () => {
   const { result, rerender } = renderHook(
-    ({ rules }) => useIconSchedule(rules),
+    ({ rules }: { rules: IconScheduleRule[] }) => useIconSchedule(rules),
     { initialProps: { rules: always("snow") } },
   );
   await waitFor(() => expect(result.current.result?.icon).toBe("snow"));
@@ -72,7 +72,8 @@ it("runs again when the app returns to the foreground, with the latest rules", a
 
 it("does nothing while disabled", async () => {
   const { rerender } = renderHook(
-    ({ enabled }) => useIconSchedule(always("snow"), { enabled }),
+    ({ enabled }: { enabled: boolean }) =>
+      useIconSchedule(always("snow"), { enabled }),
     { initialProps: { enabled: false } },
   );
   await foreground();
