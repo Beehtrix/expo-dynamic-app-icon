@@ -40,12 +40,15 @@ jobs:
         run: npm run typecheck
 
       - name: Test
-        run: npm test
+        run: |
+          npm test
+          npm run test:cli
 
       - name: Build
         run: |
           npm run build
           npm run build:plugin
+          npm run build:cli
 
       - name: Check package contents
         run: npm run check:pack

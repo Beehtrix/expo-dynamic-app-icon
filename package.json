@@ -3,6 +3,9 @@
   "version": "3.0.2",
   "description": "Change your app icon at runtime in Expo apps, with a config plugin for iOS and Android.",
   "main": "build/index.js",
+  "bin": {
+    "expo-dynamic-app-icon": "cli/bin.js"
+  },
   "types": "build/index.d.ts",
   "files": [
     "build",
@@ -18,11 +21,15 @@
     "expo-module.config.json",
     "LICENSE",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "cli/bin.js",
+    "cli/build"
   ],
   "scripts": {
     "build": "expo-module build",
     "build:plugin": "tsc --build ./plugin",
+    "build:cli": "expo-module build cli",
+    "test:cli": "expo-module test cli",
     "clean": "expo-module clean",
     "lint": "expo-module lint --max-warnings 0 && expo-module lint plugin --max-warnings 0",
     "test": "expo-module test plugin",
@@ -56,9 +63,11 @@
   "license": "MIT",
   "homepage": "https://github.com/farisbasha/expo-dynamic-app-icon#readme",
   "dependencies": {
-    "@expo/image-utils": "^0.7.0"
+    "@expo/image-utils": "^0.7.0",
+    "pngjs": "^7.0.0"
   },
   "devDependencies": {
+    "@types/pngjs": "^6.0.5",
     "@types/react": "*",
     "expo": "^55.0.0",
     "expo-module-scripts": "^4.0.0",
