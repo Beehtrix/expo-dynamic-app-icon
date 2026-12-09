@@ -4,7 +4,11 @@ import * as path from "path";
 import xcode from "xcode";
 
 import { IconSet } from "../icons";
-import { setIconBuildSettings, writeIosIconsAsync } from "../ios";
+import {
+  getMainApplicationTarget,
+  setIconBuildSettings,
+  writeIosIconsAsync,
+} from "../ios";
 
 // Image resizing is @expo/image-utils' job; stub it so these tests stay fast.
 jest.mock("@expo/image-utils", () => ({
@@ -63,15 +67,30 @@ describe(setIconBuildSettings, () => {
 
   it("leaves extension targets and project-level configs untouched", () => {
     const project = loadProject(true);
-    const before = JSON.stringify(settingsByTarget(project).Widget);
-    const projectConfigsBefore = JSON.stringify(
-      project.pbxXCConfigurationList(),
+    const mainIds = new Set(
+      project
+        .pbxXCConfigurationList()
+        [
+          getMainApplicationTarget(project, "HelloWorld").target
+            .buildConfigurationList
+        ].buildConfigurations.map(({ value }: any) => value),
     );
+    // Every build configuration outside the main app target: the project-level
+    // ones and the extension target's.
+    const otherSettings = () => {
+      const configs = project.pbxXCBuildConfigurationSection();
+      return JSON.stringify(
+        Object.keys(configs)
+          .filter((id) => !id.endsWith("_comment") && !mainIds.has(id))
+          .map((id) => [id, configs[id].buildSettings]),
+      );
+    };
+    const before = otherSettings();
+    expect(JSON.parse(before).length).toBeGreaterThanOrEqual(4);
+
     setIconBuildSettings(project, icons, "HelloWorld");
-    expect(JSON.stringify(settingsByTarget(project).Widget)).toBe(before);
-    expect(JSON.stringify(project.pbxXCConfigurationList())).toBe(
-      projectConfigsBefore,
-    );
+    expect(otherSettings()).toBe(before);
+    expect(otherSettings()).not.toContain("ALTERNATE_APPICON_NAMES");
   });
 
   it("keeps a custom primary icon name", () => {
