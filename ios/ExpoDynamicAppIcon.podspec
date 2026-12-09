@@ -12,7 +12,7 @@ Pod::Spec.new do |s|
   s.homepage       = package['homepage']
   s.platform       = :ios, '13.0'
   s.swift_version  = '5.4'
-  s.source         = { git: 'https://github.com/howincodes/expo-dynamic-app-icon' }
+  s.source         = { git: 'https://github.com/farisbasha/expo-dynamic-app-icon' }
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
