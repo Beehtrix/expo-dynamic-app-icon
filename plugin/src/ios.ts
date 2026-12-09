@@ -4,6 +4,7 @@ import * as path from "path";
 
 import {
   ConfigPlugin,
+  IOSConfig,
   withDangerousMod,
   withInfoPlist,
   withPodfileProperties,
@@ -13,6 +14,7 @@ import {
   DynamicAppIconConfigError,
   IconSet,
   IosIconSet,
+  getGlassIconPath,
   getIosIconNames,
   resolveImagePath,
 } from "./icons";
@@ -108,9 +110,161 @@ export const withIconXcodeProject: ConfigPlugin<{ icons: IconSet }> = (
       icons,
       config.modRequest.projectName,
     );
+    config.modResults = setGlassIconFiles(
+      config.modResults,
+      icons,
+      config.modRequest.projectName!,
+    );
     return config;
   });
 };
+
+/** iOS icons that use PNG images (asset catalog sets). */
+export function getPngIconNames(icons: IconSet): string[] {
+  return getIosIconNames(icons).filter(
+    (name) => !getGlassIconPath(icons[name].ios),
+  );
+}
+
+/** iOS icons that use an Icon Composer `.icon` folder. */
+export function getGlassIconNames(icons: IconSet): string[] {
+  return getIosIconNames(icons).filter(
+    (name) => !!getGlassIconPath(icons[name].ios),
+  );
+}
+
+/**
+ * The `.icon` folder name inside `ios/<Project>/`. It must equal the
+ * alternate icon name passed to `setAlternateIconName` (`AppIcon-<key>`).
+ */
+export function getGlassIconFileName(name: string) {
+  return `${getIosIconName(name)}.icon`;
+}
+
+const GLASS_FILE_PATTERN = /^AppIcon-[A-Za-z0-9_]+\.icon$/;
+
+/**
+ * Copy each `.icon` folder to `ios/<Project>/AppIcon-<key>.icon` and remove
+ * `.icon` folders this plugin wrote for icons that are gone.
+ */
+export async function writeGlassIconsAsync(
+  projectRoot: string,
+  projectDir: string,
+  icons: IconSet,
+) {
+  const expected = new Set(getGlassIconNames(icons).map(getGlassIconFileName));
+  const entries = await fs.promises
+    .readdir(projectDir)
+    .catch(() => [] as string[]);
+  for (const entry of entries) {
+    if (GLASS_FILE_PATTERN.test(entry) && !expected.has(entry)) {
+      await fs.promises.rm(path.join(projectDir, entry), {
+        recursive: true,
+        force: true,
+      });
+    }
+  }
+
+  for (const name of getGlassIconNames(icons)) {
+    const source = resolveImagePath(
+      projectRoot,
+      getGlassIconPath(icons[name].ios)!,
+      name,
+      "ios",
+    );
+    if (
+      !fs.statSync(source).isDirectory() ||
+      !fs.existsSync(path.join(source, "icon.json"))
+    ) {
+      throw new DynamicAppIconConfigError(
+        `Icon "${name}": ${source} is not an Icon Composer .icon folder (it needs an icon.json). Save the icon from Icon Composer and point "ios.icon" at the .icon folder.`,
+      );
+    }
+    const target = path.join(projectDir, getGlassIconFileName(name));
+    await fs.promises.rm(target, { recursive: true, force: true });
+    await fs.promises.mkdir(projectDir, { recursive: true });
+    await fs.promises.cp(source, target, { recursive: true });
+  }
+}
+
+/**
+ * Add each `.icon` folder to the app target's Resources phase (so actool
+ * compiles it) and remove references to `.icon` folders of removed icons.
+ */
+export function setGlassIconFiles(
+  project: any,
+  icons: IconSet,
+  projectName: string,
+) {
+  const expected = new Set(
+    getGlassIconNames(icons).map(
+      (name) => `${projectName}/${getGlassIconFileName(name)}`,
+    ),
+  );
+  removeStaleGlassFileReferences(project, projectName, expected);
+  for (const filepath of expected) {
+    IOSConfig.XcodeUtils.addResourceFileToGroup({
+      filepath,
+      groupName: projectName,
+      project,
+      isBuildFile: true,
+      verbose: false,
+    });
+  }
+  return project;
+}
+
+function removeStaleGlassFileReferences(
+  project: any,
+  projectName: string,
+  expected: Set<string>,
+) {
+  const objects = project.hash.project.objects;
+  const fileRefs: Record<string, any> = objects.PBXFileReference ?? {};
+  const stale = Object.keys(fileRefs).filter((uuid) => {
+    if (uuid.endsWith("_comment")) return false;
+    const filePath = trimQuotes(fileRefs[uuid]?.path);
+    const prefix = `${projectName}/`;
+    return (
+      filePath.startsWith(prefix) &&
+      GLASS_FILE_PATTERN.test(filePath.slice(prefix.length)) &&
+      !expected.has(filePath)
+    );
+  });
+  if (!stale.length) return;
+  const staleRefs = new Set(stale);
+  const buildFiles: Record<string, any> = objects.PBXBuildFile ?? {};
+  const staleBuildFiles = new Set(
+    Object.keys(buildFiles).filter(
+      (uuid) =>
+        !uuid.endsWith("_comment") && staleRefs.has(buildFiles[uuid]?.fileRef),
+    ),
+  );
+  for (const uuid of staleRefs) {
+    delete fileRefs[uuid];
+    delete fileRefs[`${uuid}_comment`];
+  }
+  for (const uuid of staleBuildFiles) {
+    delete buildFiles[uuid];
+    delete buildFiles[`${uuid}_comment`];
+  }
+  for (const phase of Object.values<any>(
+    objects.PBXResourcesBuildPhase ?? {},
+  )) {
+    if (phase && Array.isArray(phase.files)) {
+      phase.files = phase.files.filter(
+        (file: any) => !staleBuildFiles.has(file.value),
+      );
+    }
+  }
+  for (const group of Object.values<any>(objects.PBXGroup ?? {})) {
+    if (group && Array.isArray(group.children)) {
+      group.children = group.children.filter(
+        (child: any) => !staleRefs.has(child.value),
+      );
+    }
+  }
+}
 
 export function generateIconsetContents(name: string, iconset: IosIconSet) {
   const size = `${IOS_ICON_SIZE}x${IOS_ICON_SIZE}`;
@@ -123,7 +277,7 @@ export function generateIconsetContents(name: string, iconset: IosIconSet) {
     },
   ];
   for (const variant of ["dark", "tinted"] as const) {
-    if (typeof iconset === "object" && iconset[variant]) {
+    if (typeof iconset === "object" && "light" in iconset && iconset[variant]) {
       images.push({
         filename: getIconAssetFileName(name, variant),
         idiom: "universal",
@@ -167,8 +321,10 @@ export async function removeStaleIconsetsAsync(
   assetsPath: string,
   icons: IconSet,
 ) {
+  // A same-named .appiconset next to a .icon is silently ignored by Xcode, so
+  // glass icons get no asset set (and a stale one is removed).
   const expected = new Set(
-    getIosIconNames(icons).map((name) => `${getIosIconName(name)}.appiconset`),
+    getPngIconNames(icons).map((name) => `${getIosIconName(name)}.appiconset`),
   );
   const entries = await fs.promises
     .readdir(assetsPath)
@@ -195,8 +351,9 @@ export async function writeIosIconsAsync(
   icons: IconSet,
 ) {
   await removeStaleIconsetsAsync(assetsPath, icons);
+  await writeGlassIconsAsync(projectRoot, path.dirname(assetsPath), icons);
 
-  for (const name of getIosIconNames(icons)) {
+  for (const name of getPngIconNames(icons)) {
     const iconset = icons[name].ios!;
     const outputPath = path.join(
       assetsPath,
@@ -210,7 +367,9 @@ export async function writeIosIconsAsync(
     );
 
     const variants: Partial<Record<IconVariant, string>> =
-      typeof iconset === "string" ? { light: iconset } : iconset;
+      typeof iconset === "string"
+        ? { light: iconset }
+        : (iconset as Partial<Record<IconVariant, string>>);
     for (const [variant, imagePath] of Object.entries(variants) as [
       IconVariant,
       string,

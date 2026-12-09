@@ -225,3 +225,20 @@ describe(validateRetiredIcons, () => {
     expect(() => validateRetiredIcons(["a-b"], icons)).toThrow(/not a valid/);
   });
 });
+
+describe("iOS .icon entries", () => {
+  it("accepts an .icon folder and rejects mixing it with PNG variants", () => {
+    expect(() =>
+      validateIcons({ sun: { ios: { icon: "./sun.icon" } } }),
+    ).not.toThrow();
+    expect(() => validateIcons({ sun: { ios: "./sun.icon" } })).not.toThrow();
+    expect(() =>
+      validateIcons({
+        sun: { ios: { icon: "./sun.icon", light: png } as any },
+      }),
+    ).toThrow(/cannot be combined/);
+    expect(() =>
+      validateIcons({ sun: { ios: { icon: "./sun.png" } } }),
+    ).toThrow(/ending in ".icon"/);
+  });
+});

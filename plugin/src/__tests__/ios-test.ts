@@ -9,7 +9,9 @@ import {
   PODFILE_ALLOW_SILENT_KEY,
   getMainApplicationTarget,
   setAllowSilentProperty,
+  setGlassIconFiles,
   setIconBuildSettings,
+  writeGlassIconsAsync,
   setIconInfoPlist,
   writeIosIconsAsync,
 } from "../ios";
@@ -228,5 +230,109 @@ describe(setAllowSilentProperty, () => {
         false,
       ),
     ).toEqual({ "expo.jsEngine": "hermes" });
+  });
+});
+
+describe("Liquid Glass .icon alternates", () => {
+  const glass: IconSet = {
+    sun: { ios: { icon: "./sun.icon" } },
+    red: { ios: "./icon.png" },
+  };
+
+  function glassRefs(project: any) {
+    const refs = project.hash.project.objects.PBXFileReference;
+    return Object.keys(refs)
+      .filter((k) => !k.endsWith("_comment"))
+      .map((k) => String(refs[k].path).replace(/"/g, ""))
+      .filter((p) => p.endsWith(".icon"));
+  }
+
+  it("lists .icon and PNG alternates in the build setting", () => {
+    const project = setIconBuildSettings(loadProject(), glass, "HelloWorld");
+    const [config] = settingsByTarget(project).HelloWorld;
+    expect(config.ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES).toBe(
+      '"AppIcon-sun AppIcon-red"',
+    );
+  });
+
+  it("adds the .icon to the Resources phase once and removes stale ones", () => {
+    const project = loadProject();
+    setGlassIconFiles(project, glass, "HelloWorld");
+    setGlassIconFiles(project, glass, "HelloWorld");
+    expect(glassRefs(project)).toEqual(["HelloWorld/AppIcon-sun.icon"]);
+    const objects = project.hash.project.objects;
+    const buildFiles = Object.entries<any>(objects.PBXBuildFile).filter(
+      ([k, v]) =>
+        !k.endsWith("_comment") &&
+        /AppIcon-sun/.test(
+          JSON.stringify(objects.PBXFileReference[v.fileRef] ?? ""),
+        ),
+    );
+    expect(buildFiles).toHaveLength(1);
+    const resourceFiles = Object.values<any>(objects.PBXResourcesBuildPhase)
+      .flatMap((phase: any) => phase?.files ?? [])
+      .map((f: any) => f.value);
+    expect(resourceFiles).toContain(buildFiles[0][0]);
+
+    setGlassIconFiles(project, { red: { ios: "./icon.png" } }, "HelloWorld");
+    expect(glassRefs(project)).toEqual([]);
+    const after = Object.values<any>(objects.PBXResourcesBuildPhase)
+      .flatMap((phase: any) => phase?.files ?? [])
+      .map((f: any) => f.value);
+    expect(after).not.toContain(buildFiles[0][0]);
+  });
+
+  it("copies the .icon folder under the alternate name and writes no asset set for it", async () => {
+    const root = await fs.promises.mkdtemp(path.join(os.tmpdir(), "edai-"));
+    try {
+      fs.mkdirSync(path.join(root, "sun.icon", "Assets"), { recursive: true });
+      fs.writeFileSync(path.join(root, "sun.icon", "icon.json"), "{}");
+      fs.writeFileSync(
+        path.join(root, "sun.icon", "Assets", "a.svg"),
+        "<svg/>",
+      );
+      fs.copyFileSync(
+        path.join(FIXTURES, "icon.png"),
+        path.join(root, "icon.png"),
+      );
+      const projectDir = path.join(root, "ios", "App");
+      const assets = path.join(projectDir, "Images.xcassets");
+      // A stale PNG set with the glass name must go (Xcode would ignore it anyway).
+      fs.mkdirSync(path.join(assets, "AppIcon-sun.appiconset"), {
+        recursive: true,
+      });
+      fs.writeFileSync(
+        path.join(assets, "AppIcon-sun.appiconset", "Contents.json"),
+        JSON.stringify({
+          images: [{ filename: "AppIcon-sun-light-1024x1024@1x.png" }],
+        }),
+      );
+      await writeIosIconsAsync(root, assets, glass);
+      expect(fs.readdirSync(assets).sort()).toEqual(["AppIcon-red.appiconset"]);
+      expect(
+        fs.existsSync(
+          path.join(projectDir, "AppIcon-sun.icon", "Assets", "a.svg"),
+        ),
+      ).toBe(true);
+
+      await writeGlassIconsAsync(root, projectDir, {});
+      expect(fs.existsSync(path.join(projectDir, "AppIcon-sun.icon"))).toBe(
+        false,
+      );
+    } finally {
+      await fs.promises.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects a folder without icon.json", async () => {
+    const root = await fs.promises.mkdtemp(path.join(os.tmpdir(), "edai-"));
+    try {
+      fs.mkdirSync(path.join(root, "sun.icon"));
+      await expect(
+        writeGlassIconsAsync(root, path.join(root, "ios", "App"), glass),
+      ).rejects.toThrow(/icon\.json/);
+    } finally {
+      await fs.promises.rm(root, { recursive: true, force: true });
+    }
   });
 });

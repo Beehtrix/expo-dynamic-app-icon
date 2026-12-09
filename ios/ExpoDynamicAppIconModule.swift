@@ -111,11 +111,18 @@ public class ExpoDynamicAppIconModule: Module {
     }
 
     let iconName = name.map { "\(Self.iconPrefix)\($0)" }
+    // The completion handler runs only after the user dismisses the system
+    // alert, so the promise can stay pending for a while. No timeout on purpose.
     let finish: (Error?) -> Void = { error in
       // UIKit may call back on a background queue: hop to main before settling.
       DispatchQueue.main.async {
-        if let error = error {
-          promise.reject("IOS_FAILED", "Failed to set the app icon to \"\(label)\": \(error.localizedDescription)")
+        if let error = error as NSError? {
+          if error.domain == NSPOSIXErrorDomain && error.code == Int(EAGAIN) {
+            // Seen when an earlier change's system alert was still pending.
+            promise.reject("ICON_CHANGE_IN_PROGRESS", "iOS is still finishing an earlier icon change. Try again in a moment.")
+          } else {
+            promise.reject("IOS_FAILED", "Failed to set the app icon to \"\(label)\": \(error.localizedDescription)")
+          }
           return
         }
         let current = self.currentIcon()

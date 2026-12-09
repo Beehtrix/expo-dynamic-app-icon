@@ -5,7 +5,13 @@ export const LOG_PREFIX = "[expo-dynamic-app-icon]";
 
 export type IosIconSet =
   | string
-  | { light: string; dark?: string; tinted?: string };
+  | { light: string; dark?: string; tinted?: string }
+  /**
+   * An Icon Composer `.icon` folder (Liquid Glass, iOS 26+). Xcode 26.4+
+   * compiles it and generates flat light/dark/tinted fallbacks for older iOS.
+   * A path string ending in `.icon` works too.
+   */
+  | { icon: string };
 
 export type AndroidAdaptiveIconConfig = {
   /** Foreground layer (108dp canvas, artwork inside the central 66dp). */
@@ -286,6 +292,19 @@ function validateIosEntry(name: string, ios: unknown) {
     }
     return;
   }
+  if (isPlainObject(ios) && "icon" in ios) {
+    if (Object.keys(ios).length !== 1) {
+      throw new DynamicAppIconConfigError(
+        `Icon "${name}": an iOS "icon" (.icon file) cannot be combined with "light", "dark" or "tinted". Xcode generates the flat fallbacks from the .icon itself.`,
+      );
+    }
+    if (typeof ios.icon !== "string" || !/\.icon\/?$/.test(ios.icon)) {
+      throw new DynamicAppIconConfigError(
+        `Icon "${name}": the iOS "icon" must be the path of an Icon Composer folder ending in ".icon".`,
+      );
+    }
+    return;
+  }
   if (ios && typeof ios === "object" && !Array.isArray(ios)) {
     const variants = ios as Record<string, unknown>;
     if (typeof variants.light !== "string" || !variants.light) {
@@ -438,4 +457,11 @@ export function resolveImagePath(
     );
   }
   return resolvedPath;
+}
+
+/** The `.icon` folder path of an iOS entry, or `null` for PNG icons. */
+export function getGlassIconPath(ios: IosIconSet | undefined): string | null {
+  if (typeof ios === "string") return /\.icon\/?$/.test(ios) ? ios : null;
+  if (ios && typeof ios === "object" && "icon" in ios) return ios.icon;
+  return null;
 }

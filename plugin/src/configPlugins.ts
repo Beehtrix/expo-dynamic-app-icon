@@ -18,6 +18,7 @@ const configPlugins = loadConfigPlugins();
 
 export const {
   AndroidConfig,
+  IOSConfig,
   WarningAggregator,
   withAndroidManifest,
   withDangerousMod,

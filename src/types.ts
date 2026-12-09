@@ -80,6 +80,8 @@ export type IconErrorCode =
   | "INVALID_ARGUMENT"
   /** iOS refused the change because the app was not in the foreground. */
   | "APP_NOT_ACTIVE"
+  /** iOS is still busy with an earlier change (its alert is pending). Retry later. */
+  | "ICON_CHANGE_IN_PROGRESS"
   /** iOS reported an error while changing the icon. */
   | "IOS_FAILED"
   /** Android could not enable the icon's launcher entry. */
