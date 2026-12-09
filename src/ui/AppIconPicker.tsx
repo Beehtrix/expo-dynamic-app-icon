@@ -93,8 +93,11 @@ export interface AppIconPickerProps {
   apply?: ApplyMode;
   /** Force light or dark colours. Default: the system colour scheme. */
   colorScheme?: "light" | "dark";
-  /** Override any colour of the light or dark palette. */
-  theme?: Partial<AppIconPickerTheme>;
+  /**
+   * `"light"` or `"dark"` to force a palette (same as `colorScheme`), or an
+   * object that overrides single colours of the active palette.
+   */
+  theme?: "light" | "dark" | Partial<AppIconPickerTheme>;
   /** Disable every tile. */
   disabled?: boolean;
   /** Override the texts (for example to translate them). */
@@ -146,13 +149,16 @@ export function createAppIconPicker(useAppIcon: UseAppIcon) {
       testID = "app-icon-picker",
     } = props;
     const systemScheme = useColorScheme();
-    const scheme = colorScheme ?? (systemScheme === "dark" ? "dark" : "light");
+    const themeProp = props.theme;
+    const forced = typeof themeProp === "string" ? themeProp : colorScheme;
+    const scheme = forced ?? (systemScheme === "dark" ? "dark" : "light");
+    const overrides = typeof themeProp === "object" ? themeProp : undefined;
     const theme = useMemo(
       () => ({
         ...(scheme === "dark" ? darkPickerTheme : lightPickerTheme),
-        ...props.theme,
+        ...overrides,
       }),
-      [scheme, props.theme],
+      [scheme, overrides],
     );
     const strings = { ...defaultPickerStrings, ...props.strings };
     const previewSize = props.previewSize ?? (layout === "list" ? 44 : 64);
@@ -229,7 +235,14 @@ export function createAppIconPicker(useAppIcon: UseAppIcon) {
       };
       const custom = renderItem?.(info);
       if (custom !== undefined) {
-        return <View key={item.name}>{custom}</View>;
+        return (
+          <View
+            key={item.name}
+            style={layout === "grid" ? gridCell(columns) : undefined}
+          >
+            {custom}
+          </View>
+        );
       }
       return layout === "list" ? (
         <ListRow
@@ -315,6 +328,10 @@ type TileProps = {
   labelStyle?: StyleProp<TextStyle>;
 };
 
+function gridCell(columns: number): StyleProp<ViewStyle> {
+  return [styles.cell, { width: `${100 / Math.max(1, columns)}%` }];
+}
+
 /** Corner radius of an iOS app icon at this size (about 22.5 %). */
 function iconRadius(size: number) {
   return Math.round(size * 0.225);
@@ -398,7 +415,7 @@ function GridTile({
   const ringWidth = 2.5;
   const ringRadius = iconRadius(size) + ringGap + ringWidth;
   return (
-    <View style={[styles.cell, { width: `${100 / Math.max(1, columns)}%` }]}>
+    <View style={gridCell(columns)}>
       <Pressable
         testID={testID}
         onPress={info.onPress}

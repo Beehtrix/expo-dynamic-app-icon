@@ -208,6 +208,37 @@ it("lets renderItem draw tiles", async () => {
   expect(mockAppIconState.get().current).toBe("midnight_blue");
 });
 
+it("puts custom tiles in grid cells that follow columns", async () => {
+  render(
+    <AppIconPicker
+      icons={icons}
+      columns={2}
+      renderItem={({ icon }) => <Text testID={`custom-${icon.name}`}>x</Text>}
+    />,
+  );
+  let node = (await screen.findByTestId("custom-sunset")).parent;
+  let width: unknown;
+  while (node && width === undefined) {
+    width = StyleSheet.flatten(node.props.style)?.width;
+    node = node.parent;
+  }
+  expect(width).toBe("50%");
+});
+
+it('accepts theme="dark" as well as a colour object', async () => {
+  asMock(mock.getIconState).mockResolvedValue({
+    current: "sunset",
+    pending: "midnight_blue",
+    pendingApply: "background",
+    selected: "midnight_blue",
+  });
+  render(<AppIconPicker icons={icons} theme="dark" />);
+  const note = await screen.findByText("Applies when you leave the app");
+  expect(StyleSheet.flatten(note.props.style).color).toBe(
+    darkPickerTheme.accentText,
+  );
+});
+
 it("draws a placeholder tile when the default icon has no preview", async () => {
   await renderPicker({ defaultIcon: { label: "Classic" } });
   expect(screen.getByText("Classic")).toBeTruthy();
