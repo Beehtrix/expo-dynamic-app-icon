@@ -14,7 +14,9 @@
     "updates": {
       "fallbackToCacheTimeout": 0
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "expo.modules.dynamicappicon.example"
@@ -33,32 +35,58 @@
       [
         "@howincodes/expo-dynamic-app-icon",
         {
-          "light": {
-            "ios": "./assets/ios_icon_light.png",
-            "android": {
-              "foregroundImage": "./assets/android_icon_default_light.png",
-              "backgroundColor": "#FFFFFF"
-            }
-          },
-          "dark": {
-            "ios": {
-              "light": "./assets/ios_icon_dark.png",
-              "dark": "./assets/ios_icon_dark_dark.png",
-              "tinted": "./assets/ios_icon_dark_tinted.png"
+          "icons": {
+            "light": {
+              "ios": "./assets/ios_icon_light.png",
+              "android": {
+                "foregroundImage": "./assets/android_icon_default_light.png",
+                "backgroundColor": "#FFFFFF"
+              }
             },
-            "android": "./assets/android_icon_default_dark.png"
-          },
-          "iosOnly": {
-            "ios": "./assets/ios_icon_light.png"
-          },
-          "androidOnly": {
-            "android": {
-              "foregroundImage": "./assets/android_icon_default_dark.png",
-              "backgroundColor": "#1E1E1E"
+            "dark": {
+              "ios": {
+                "light": "./assets/ios_icon_dark.png",
+                "dark": "./assets/ios_icon_dark_dark.png",
+                "tinted": "./assets/ios_icon_dark_tinted.png"
+              },
+              "android": "./assets/android_icon_default_dark.png"
+            },
+            "themed": {
+              "ios": {
+                "light": "./assets/icons/themed/ios-light.png",
+                "dark": "./assets/icons/themed/ios-dark.png",
+                "tinted": "./assets/icons/themed/ios-tinted.png"
+              },
+              "android": {
+                "foregroundImage": "./assets/icons/themed/android-foreground.png",
+                "backgroundColor": "#FFFFFF",
+                "monochromeImage": "./assets/icons/themed/android-monochrome.png",
+                "label": "Themed"
+              }
+            },
+            "sun": {
+              "ios": {
+                "icon": "./assets/icons/sun.icon"
+              }
+            },
+            "iosOnly": {
+              "ios": "./assets/ios_icon_light.png"
+            },
+            "androidOnly": {
+              "android": {
+                "foregroundImage": "./assets/android_icon_default_dark.png",
+                "backgroundColor": "#1E1E1E"
+              }
             }
+          },
+          "android": {
+            "retiredIcons": [
+              "oldName"
+            ]
           }
         }
       ]
-    ]
+    ],
+    "scheme": "edaiexample"
   }
 }
