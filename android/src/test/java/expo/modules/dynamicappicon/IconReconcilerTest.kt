@@ -216,4 +216,36 @@ class IconReconcilerTest {
     assertEquals("$PKG.MainActivityDefault", config.aliasFor(DEFAULT_ICON))
     assertEquals(listOf(DEFAULT_ALIAS, LIGHT, DARK), config.launcherAliases)
   }
+
+  @Test
+  fun pendingChangeWithNoEntryOnShowsTargetNow() {
+    val store = FakeStore(manifest(), mutableMapOf(DEFAULT_ALIAS to Setting.DISABLED))
+    val plan = r.planStartup(store, PendingChange("dark", ApplyMode.BACKGROUND))
+    assertEquals(listOf(ComponentChange(DARK, Setting.ENABLED, true)), plan.enableNow)
+    assertEquals(PendingChange("dark", ApplyMode.BACKGROUND), plan.pending)
+    store.apply(plan.enableNow)
+    assertEquals(setOf(DARK), enabled(store))
+  }
+
+  @Test
+  fun leftoverStateFromExpoAlternateAppIconsKeepsALauncherEntry() {
+    // That library disables .MainActivityDefault (same name as ours) and enables
+    // .MainActivityDark, which this app no longer declares (our key is "dark").
+    val store = FakeStore(manifest(), mutableMapOf(DEFAULT_ALIAS to Setting.DISABLED, "$PKG.MainActivityDark" to Setting.ENABLED))
+    assertEquals(DEFAULT_ICON, r.current(store))
+    val plan = r.planStartup(store, null)
+    assertEquals(listOf(ComponentChange(DEFAULT_ALIAS, Setting.DEFAULT, true)), plan.enableNow)
+    store.apply(plan.enableNow)
+    assertEquals(setOf(DEFAULT_ALIAS), enabled(store))
+  }
+
+  @Test
+  fun leftoverAliasWithSameNameIsKept() {
+    // react-native-change-icon / outsung style: .MainActivity<key> enabled, MainActivity disabled.
+    val store = FakeStore(manifest(), mutableMapOf(MAIN to Setting.DISABLED, DARK to Setting.ENABLED, DEFAULT_ALIAS to Setting.DISABLED))
+    val plan = r.planStartup(store, null)
+    assertEquals(listOf(ComponentChange(MAIN, Setting.DEFAULT, true)), plan.enableNow)
+    assertNull(plan.pending)
+    assertEquals("dark", r.current(store))
+  }
 }

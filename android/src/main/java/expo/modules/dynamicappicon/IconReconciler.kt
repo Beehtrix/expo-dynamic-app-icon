@@ -167,6 +167,10 @@ class IconReconciler(private val config: IconConfig) {
     }
     if (pending != null) {
       // A background (or interrupted "now") change survived process death: apply it later.
+      // If no entry is on at all (state left by another library), show the target now.
+      if (enabledLaunchers(store).isEmpty()) {
+        change(store, config.aliasFor(pending.target), true)?.let(enableNow::add)
+      }
       return StartupPlan(enableNow, PendingChange(pending.target, ApplyMode.BACKGROUND))
     }
 
