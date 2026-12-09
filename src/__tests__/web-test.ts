@@ -1,9 +1,6 @@
 /**
  * @jest-environment jsdom
  */
-// The React layer (hooks, picker, schedules) has its own tests under the React Native preset (npm run test:ui).
-jest.mock("../extras", () => ({}));
-jest.mock("../mockExtras", () => ({}));
 import {
   __resetWebIconsForTests,
   addIconChangeListener,
@@ -13,6 +10,10 @@ import {
   isSupported,
   setAppIcon,
 } from "../index.web";
+
+// The React layer (hooks, picker, schedules) has its own tests under the React Native preset (npm run test:ui).
+jest.mock("../extras", () => ({}));
+jest.mock("../mockExtras", () => ({}));
 
 const icon = () =>
   document.head

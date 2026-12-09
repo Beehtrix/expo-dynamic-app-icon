@@ -1,8 +1,9 @@
-type Listener = (event: any) => void;
 
 // The React layer (hooks, picker, schedules) has its own tests under the React Native preset (npm run test:ui).
 jest.mock("../extras", () => ({}));
 jest.mock("../mockExtras", () => ({}));
+type Listener = (event: any) => void;
+
 const mockListeners = new Set<Listener>();
 const mockNative = {
   setAppIcon: jest.fn(),
