@@ -34,7 +34,7 @@ export function buildDemoRules(today: Date): IconScheduleRule[] {
   return [
     {
       id: "holiday",
-      icon: pick(names, "dark", 0),
+      icon: pick(names, "holiday", 0),
       from: localDay(addDays(today, -2)),
       to: localDay(addDays(today, 3)),
     },
@@ -46,7 +46,7 @@ export function buildDemoRules(today: Date): IconScheduleRule[] {
     },
     {
       id: "new-year",
-      icon: pick(names, "light", 1),
+      icon: pick(names, "holiday", 1),
       from: "12-31",
       to: "01-02",
     },

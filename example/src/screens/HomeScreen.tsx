@@ -15,7 +15,7 @@ import {
   Segmented,
   type SegmentOption,
 } from "../components/ui";
-import { iconLabel, pickerIcons } from "../icons";
+import { defaultIcon, iconLabel, pickerIcons } from "../icons";
 import { useShowcase } from "../store";
 import { mono, useTheme } from "../theme";
 
@@ -81,6 +81,7 @@ export function HomeScreen() {
       <Card style={styles.pickerCard}>
         <AppIconPicker
           icons={icons}
+          defaultIcon={defaultIcon}
           columns={4}
           previewSize={58}
           apply={showcase.applyMode}
