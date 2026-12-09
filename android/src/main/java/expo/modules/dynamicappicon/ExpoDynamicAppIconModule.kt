@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
+import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -16,38 +17,54 @@ class ExpoDynamicAppIconModule : Module() {
         // onPause/onDestroy by design. The JS async wrapper resolves this immediately.
         // On iOS, AsyncFunction is used because the icon change happens inline.
         Function("setAppIcon") { name: String?, isInBackground: Boolean? ->
+            val iconName = name?.takeIf { it.isNotEmpty() }
+            val pkgName: String
+            val pkgManager: PackageManager
             try {
-                val ctx = context
-                val pkgName = ctx.packageName
-                val pkgManager = currentActivity.packageManager
+                pkgName = context.packageName
+                pkgManager = currentActivity.packageManager
+            } catch (e: Exception) {
+                Log.e(TAG, "Error in setAppIcon", e)
+                throw CodedException("ERR_NO_ACTIVITY", "Cannot change the app icon without a foreground activity: ${e.message}", e)
+            }
 
+            val targetIcon = if (iconName == null) {
+                "$pkgName.MainActivity"
+            } else {
+                "$pkgName.MainActivity$iconName"
+            }
+
+            // Reject names that have no activity-alias (typo, iOS-only icon, missing prebuild)
+            // instead of reporting success and silently doing nothing later.
+            if (iconName != null && !hasActivity(pkgManager, pkgName, targetIcon)) {
+                throw CodedException(
+                    "ERR_ICON_NOT_FOUND",
+                    "No Android icon named \"$iconName\". Check the plugin config (the icon needs an \"android\" entry) and rebuild the app.",
+                    null
+                )
+            }
+
+            try {
                 synchronized(IconState) {
                     IconState.packageName = pkgName
                     IconState.pm = pkgManager
                     IconState.isInBackground = isInBackground ?: true
-                    IconState.shouldChangeIcon = true
-
-                    val targetIcon = if (name == null) {
-                        "$pkgName.MainActivity"
-                    } else {
-                        "$pkgName.MainActivity$name"
-                    }
 
                     // Skip if already set to the same icon
                     val currentEnabled = getEnabledLauncherActivity(pkgManager, pkgName)
                     if (currentEnabled == targetIcon) {
                         IconState.shouldChangeIcon = false
-                        return@Function if (name == null) "DEFAULT" else name
+                    } else {
+                        IconState.icon = targetIcon
+                        IconState.shouldChangeIcon = true
                     }
-
-                    IconState.icon = targetIcon
                 }
-
-                return@Function if (name == null) "DEFAULT" else name
             } catch (e: Exception) {
-                Log.e("ExpoDynamicAppIcon", "Error in setAppIcon", e)
-                return@Function false
+                Log.e(TAG, "Error in setAppIcon", e)
+                throw CodedException("ERR_ICON_CHANGE", "Failed to queue the icon change: ${e.message}", e)
             }
+
+            return@Function iconName ?: "DEFAULT"
         }
 
         Function("getAppIcon") {
@@ -67,7 +84,7 @@ class ExpoDynamicAppIconModule : Module() {
                     "DEFAULT"
                 }
             } catch (e: Exception) {
-                Log.e("ExpoDynamicAppIcon", "Error in getAppIcon", e)
+                Log.e(TAG, "Error in getAppIcon", e)
                 return@Function "DEFAULT"
             }
         }
@@ -107,9 +124,25 @@ class ExpoDynamicAppIconModule : Module() {
         }
     }
 
+    private fun hasActivity(pm: PackageManager, packageName: String, className: String): Boolean {
+        return try {
+            val packageInfo = pm.getPackageInfo(
+                packageName,
+                PackageManager.GET_ACTIVITIES or PackageManager.MATCH_DISABLED_COMPONENTS
+            )
+            packageInfo.activities?.any { it.name == className } == true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     private val context: Context
         get() = requireNotNull(appContext.reactContext) { "React Application Context is null" }
 
     private val currentActivity
         get() = requireNotNull(appContext.activityProvider?.currentActivity)
+
+    companion object {
+        private const val TAG = "ExpoDynamicAppIcon"
+    }
 }

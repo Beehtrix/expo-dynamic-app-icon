@@ -49,6 +49,14 @@ class ExpoDynamicAppIconReactActivityLifecycleListener : ReactActivityLifecycleL
 
     override fun onDestroy(activity: Activity) {
         handler.removeCallbacks(backgroundCheckRunnable)
+        if (activity.isChangingConfigurations) {
+            // The activity is being recreated (rotation, locale, font scale...) and the app stays in
+            // the foreground. Keep the pending change; the next pause applies it.
+            if (currentActivity === activity) {
+                currentActivity = null
+            }
+            return
+        }
         // [C2] Copy state under lock, then do PM work outside the lock to avoid ANR
         val (shouldChange, icon, pm, packageName) = synchronized(IconState) {
             val result = IconChangeRequest(
