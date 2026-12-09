@@ -24,7 +24,7 @@
     "build": "expo-module build",
     "build:plugin": "tsc --build ./plugin",
     "clean": "expo-module clean",
-    "lint": "expo-module lint && expo-module lint plugin",
+    "lint": "expo-module lint --max-warnings 0 && expo-module lint plugin --max-warnings 0",
     "test": "expo-module test plugin",
     "prepare": "expo-module prepare",
     "prepublishOnly": "expo-module prepublishOnly",
