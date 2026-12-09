@@ -62,7 +62,7 @@ function Shell() {
   }, [tab, errorCount, seenErrors]);
 
   // A handled deep link brings Diagnostics forward so it is visible on screen recordings.
-  const linkCount = showcase.links.length;
+  const linkCount = showcase.linkCount;
   useEffect(() => {
     if (linkCount > 0) setTab("diagnostics");
   }, [linkCount]);

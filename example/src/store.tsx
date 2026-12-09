@@ -16,7 +16,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Linking } from "react-native";
+import { AppState, Linking } from "react-native";
 
 import { type LinkResult, printResult, runLink } from "./deepLinks";
 import { buildDemoRules } from "./schedules";
@@ -47,6 +47,8 @@ interface Showcase {
   errors: LogEntry[];
   /** Handled deep links. */
   links: LogEntry[];
+  /** Number of edai:// links received. */
+  linkCount: number;
   lastLink: LinkResult | null;
   recordError(source: string, error: IconError): void;
   clearLogs(): void;
@@ -78,6 +80,25 @@ export function useShowcase(): Showcase {
 let nextId = 1;
 function entry(title: string, tone: Tone, detail?: string): LogEntry {
   return { id: nextId++, at: new Date(), title, detail, tone };
+}
+
+/**
+ * Resolve once the app is active (or after a timeout). With `next`, wait for
+ * the next change to active even if it is active now.
+ */
+function waitUntilActive(next = false, timeoutMs = 4000): Promise<void> {
+  if (!next && AppState.currentState === "active") return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      subscription.remove();
+      resolve();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    const subscription = AppState.addEventListener("change", (status) => {
+      if (status === "active") done();
+    });
+  });
 }
 
 function push(list: LogEntry[], item: LogEntry): LogEntry[] {
@@ -125,10 +146,21 @@ export function ShowcaseProvider({ children }: { children: ReactNode }) {
 
   // Deep links: the cold-start URL once, then every url event.
   const handledInitial = useRef(false);
+  const [linkCount, setLinkCount] = useState(0);
   const handleUrl = useCallback(
     async (url: string) => {
+      // Other launch URLs (dev client, OS) are not ours: ignore them quietly.
+      if (!/^edai:\/\//i.test(url)) return;
+      console.log(`EDAI_LINK ${JSON.stringify({ url, ts: new Date().toISOString() })}`);
+      setLinkCount((n) => n + 1);
       setLinks((list) => push(list, entry("received", "neutral", url)));
-      const result = await runLink(url);
+      // iOS refuses icon changes until the app is active (cold start).
+      await waitUntilActive();
+      let result = await runLink(url);
+      if (result.code === "APP_NOT_ACTIVE") {
+        await waitUntilActive(true);
+        result = await runLink(url);
+      }
       printResult(result);
       setLastLink(result);
       setLinks((list) =>
@@ -207,6 +239,7 @@ export function ShowcaseProvider({ children }: { children: ReactNode }) {
     events,
     errors,
     links,
+    linkCount,
     lastLink,
     recordError,
     clearLogs,
