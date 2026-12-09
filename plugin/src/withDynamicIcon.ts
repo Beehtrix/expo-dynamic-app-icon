@@ -79,7 +79,7 @@ type Props = {
 
 const withDynamicIcon: ConfigPlugin<string[] | IconSet | void> = (
   config,
-  props = {}
+  props = {},
 ) => {
   const icons = resolveIcons(props);
   const dimensions = resolveIconDimensions(config);
@@ -136,11 +136,16 @@ const getSafeResourceName = (name: string) => {
   return name.replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase();
 };
 
-function validateImagePath(projectRoot: string, imagePath: string, iconKey: string, platform: string): string {
+function validateImagePath(
+  projectRoot: string,
+  imagePath: string,
+  iconKey: string,
+  platform: string,
+): string {
   const resolvedPath = path.resolve(projectRoot, imagePath);
   if (!fs.existsSync(resolvedPath)) {
     throw new Error(
-      `[expo-dynamic-app-icon] Icon "${iconKey}" references image "${imagePath}" for ${platform} which does not exist. Resolved path: ${resolvedPath}`
+      `[expo-dynamic-app-icon] Icon "${iconKey}" references image "${imagePath}" for ${platform} which does not exist. Resolved path: ${resolvedPath}`,
     );
   }
   return resolvedPath;
@@ -181,7 +186,11 @@ const withIconAndroidManifest: ConfigPlugin<Props> = (config, { icons }) => {
               "android:enabled": "false",
               "android:exported": "true",
               "android:icon": iconResourceName,
-              "android:label": mainActivity.$["android:label"] || mainApplication.$["android:label"] || appName || "",
+              "android:label":
+                mainActivity.$["android:label"] ||
+                mainApplication.$["android:label"] ||
+                appName ||
+                "",
               "android:targetActivity": ".MainActivity",
               "android:roundIcon": roundIconResourceName,
             },
@@ -208,8 +217,8 @@ const withIconAndroidManifest: ConfigPlugin<Props> = (config, { icons }) => {
       return currentActivityAliases.filter(
         (activityAlias) =>
           !(activityAlias.$["android:name"] as string).startsWith(
-            iconNamePrefix
-          )
+            iconNamePrefix,
+          ),
       );
     }
 
@@ -228,13 +237,13 @@ const withIconAndroidImages: ConfigPlugin<Props> = (config, { icons }) => {
     async (config) => {
       const androidResPath = path.join(
         config.modRequest.platformProjectRoot,
-        ...ANDROID_FOLDER_PATH
+        ...ANDROID_FOLDER_PATH,
       );
 
       const drawableDirPath = path.join(androidResPath, "drawable");
       const mipmapAnyDpiV26DirPath = path.join(
         androidResPath,
-        "mipmap-anydpi-v26"
+        "mipmap-anydpi-v26",
       );
 
       // Ensure directories exist
@@ -256,7 +265,7 @@ const withIconAndroidImages: ConfigPlugin<Props> = (config, { icons }) => {
               const isPluginGenerated = Object.keys(icons).some(
                 (iconKey) =>
                   file.startsWith(`${getSafeResourceName(iconKey)}.png`) ||
-                  file.startsWith(`${getSafeResourceName(iconKey)}_round.png`)
+                  file.startsWith(`${getSafeResourceName(iconKey)}_round.png`),
               );
               if (isPluginGenerated) {
                 await fs.promises
@@ -275,8 +284,8 @@ const withIconAndroidImages: ConfigPlugin<Props> = (config, { icons }) => {
           if (
             Object.keys(icons).some((iconKey) =>
               file.startsWith(
-                `ic_launcher_adaptive_${getSafeResourceName(iconKey)}_`
-              )
+                `ic_launcher_adaptive_${getSafeResourceName(iconKey)}_`,
+              ),
             )
           ) {
             await fs.promises
@@ -291,8 +300,8 @@ const withIconAndroidImages: ConfigPlugin<Props> = (config, { icons }) => {
           if (
             Object.keys(icons).some((iconKey) =>
               file.startsWith(
-                `ic_launcher_adaptive_${getSafeResourceName(iconKey)}.xml`
-              )
+                `ic_launcher_adaptive_${getSafeResourceName(iconKey)}.xml`,
+              ),
             )
           ) {
             await fs.promises
@@ -303,7 +312,10 @@ const withIconAndroidImages: ConfigPlugin<Props> = (config, { icons }) => {
       };
 
       const addIconRes = async () => {
-        for (const [iconConfigName, iconProps] of Object.entries(icons) as [string, IconSetProps][]) {
+        for (const [iconConfigName, iconProps] of Object.entries(icons) as [
+          string,
+          IconSetProps,
+        ][]) {
           const androidConfig = iconProps.android;
 
           if (typeof androidConfig === "object" && androidConfig !== null) {
@@ -314,14 +326,19 @@ const withIconAndroidImages: ConfigPlugin<Props> = (config, { icons }) => {
             const adaptiveIconBaseName = `ic_launcher_adaptive_${safeIconKey}`;
 
             // Foreground Image
-            validateImagePath(config.modRequest.projectRoot, androidConfig.foregroundImage, iconConfigName, "android");
+            validateImagePath(
+              config.modRequest.projectRoot,
+              androidConfig.foregroundImage,
+              iconConfigName,
+              "android",
+            );
             const foregroundImageSrc = path.resolve(
               config.modRequest.projectRoot,
-              androidConfig.foregroundImage
+              androidConfig.foregroundImage,
             );
             const foregroundImageDest = path.join(
               drawableDirPath,
-              `${foregroundBaseName}.png`
+              `${foregroundBaseName}.png`,
             );
             const { source: foregroundSource } = await generateImageAsync(
               {
@@ -335,41 +352,46 @@ const withIconAndroidImages: ConfigPlugin<Props> = (config, { icons }) => {
                 width: 432, // Standard dimension for foreground assets
                 height: 432,
                 resizeMode: "contain", // Preserve aspect ratio within the bounds
-              }
+              },
             );
             await fs.promises.writeFile(foregroundImageDest, foregroundSource);
 
             // Background Color Drawable
             if (!/^#[0-9A-Fa-f]{3,8}$/.test(androidConfig.backgroundColor)) {
               throw new Error(
-                `[expo-dynamic-app-icon] Icon "${iconConfigName}" has invalid backgroundColor "${androidConfig.backgroundColor}". Must be a hex color (e.g., "#FFFFFF" or "#FF000000").`
+                `[expo-dynamic-app-icon] Icon "${iconConfigName}" has invalid backgroundColor "${androidConfig.backgroundColor}". Must be a hex color (e.g., "#FFFFFF" or "#FF000000").`,
               );
             }
             const backgroundColorXml = `<shape xmlns:android="http://schemas.android.com/apk/res/android">\n    <solid android:color="${androidConfig.backgroundColor}" />\n</shape>`;
             const backgroundDrawablePath = path.join(
               drawableDirPath,
-              `${backgroundBaseName}.xml`
+              `${backgroundBaseName}.xml`,
             );
             await fs.promises.writeFile(
               backgroundDrawablePath,
-              backgroundColorXml
+              backgroundColorXml,
             );
 
             // Adaptive Icon XML
             const adaptiveIconXml = `<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@drawable/${backgroundBaseName}" />\n    <foreground android:drawable="@drawable/${foregroundBaseName}" />\n</adaptive-icon>`;
             const adaptiveIconXmlPath = path.join(
               mipmapAnyDpiV26DirPath,
-              `${adaptiveIconBaseName}.xml`
+              `${adaptiveIconBaseName}.xml`,
             );
             await fs.promises.writeFile(adaptiveIconXmlPath, adaptiveIconXml);
           } else if (typeof androidConfig === "string") {
             // Handle Legacy Icons (existing logic)
-            validateImagePath(config.modRequest.projectRoot, androidConfig, iconConfigName, "android");
+            validateImagePath(
+              config.modRequest.projectRoot,
+              androidConfig,
+              iconConfigName,
+              "android",
+            );
             for (let i = 0; ANDROID_FOLDER_NAMES.length > i; i += 1) {
               const size = ANDROID_SIZES[i];
               const outputPath = path.join(
                 androidResPath,
-                ANDROID_FOLDER_NAMES[i]
+                ANDROID_FOLDER_NAMES[i],
               );
               const safeIconKey = getSafeResourceName(iconConfigName); // Use the same safe name
 
@@ -382,17 +404,20 @@ const withIconAndroidImages: ConfigPlugin<Props> = (config, { icons }) => {
                 },
                 {
                   name: fileNameSquare,
-                  src: path.resolve(config.modRequest.projectRoot, androidConfig),
+                  src: path.resolve(
+                    config.modRequest.projectRoot,
+                    androidConfig,
+                  ),
                   removeTransparency: true,
                   backgroundColor: "#ffffff",
                   resizeMode: "cover",
                   width: size,
                   height: size,
-                }
+                },
               );
               await fs.promises.writeFile(
                 path.join(outputPath, fileNameSquare),
-                sourceSquare
+                sourceSquare,
               );
 
               // Round ones
@@ -404,18 +429,21 @@ const withIconAndroidImages: ConfigPlugin<Props> = (config, { icons }) => {
                 },
                 {
                   name: fileNameRound,
-                  src: path.resolve(config.modRequest.projectRoot, androidConfig),
+                  src: path.resolve(
+                    config.modRequest.projectRoot,
+                    androidConfig,
+                  ),
                   removeTransparency: true,
                   backgroundColor: "#ffffff",
                   resizeMode: "cover",
                   width: size,
                   height: size,
                   borderRadius: size / 2,
-                }
+                },
               );
               await fs.promises.writeFile(
                 path.join(outputPath, fileNameRound),
-                sourceRound
+                sourceRound,
               );
             }
           }
@@ -436,7 +464,7 @@ const withIconAndroidImages: ConfigPlugin<Props> = (config, { icons }) => {
 
 const withIconXcodeProject: ConfigPlugin<Props> = (
   config,
-  { icons, dimensions }
+  { icons, dimensions },
 ) => {
   return withXcodeProject(config, async (config: any) => {
     const project = config.modResults;
@@ -474,7 +502,7 @@ const withIconXcodeProject: ConfigPlugin<Props> = (
         async (key) => {
           const iconName = getIconName(key);
           names.push(iconName);
-        }
+        },
       );
       buildSettings["ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES"] =
         JSON.stringify(names.join(" "));
@@ -490,13 +518,16 @@ const withIconXcodeProject: ConfigPlugin<Props> = (
   });
 };
 
-const withIconImages: ConfigPlugin<Props> = (config, { icons, dimensions }: any) => {
+const withIconImages: ConfigPlugin<Props> = (
+  config,
+  { icons, dimensions }: any,
+) => {
   return withDangerousMod(config, [
     "ios",
     async (config: any) => {
       const iosRoot = path.join(
         config.modRequest.platformProjectRoot,
-        config.modRequest.projectName!
+        config.modRequest.projectName!,
       );
 
       await iterateIconsAndDimensionsAsync(
@@ -507,7 +538,7 @@ const withIconImages: ConfigPlugin<Props> = (config, { icons, dimensions }: any)
           // Clean the old AppIcon-*.appiconset
           const iconsetPath = path.join(
             IOS_ASSETS_FOLDER_NAME,
-            `${getIconName(key)}.appiconset`
+            `${getIconName(key)}.appiconset`,
           );
           const outputIconsetPath = path.join(iosRoot, iconsetPath);
           await fs.promises
@@ -522,11 +553,11 @@ const withIconImages: ConfigPlugin<Props> = (config, { icons, dimensions }: any)
           const contents = generateIconsetContents(icon.ios, key, dimension);
           const outputContentsPath = path.join(
             outputIconsetPath,
-            "Contents.json"
+            "Contents.json",
           );
           await fs.promises.writeFile(
             outputContentsPath,
-            JSON.stringify(contents, null, 2)
+            JSON.stringify(contents, null, 2),
           );
 
           const images =
@@ -534,11 +565,16 @@ const withIconImages: ConfigPlugin<Props> = (config, { icons, dimensions }: any)
 
           // Generate the assets for each variant
           for (const [variant, icon] of Object.entries(images)) {
-            validateImagePath(config.modRequest.projectRoot, icon, `${key}/${variant}`, "ios");
+            validateImagePath(
+              config.modRequest.projectRoot,
+              icon,
+              `${key}/${variant}`,
+              "ios",
+            );
             const iconFileName = getIconAssetFileName(
               key,
               variant as IconVariant,
-              dimension
+              dimension,
             );
             const isTransparent = variant === "dark";
             const { source } = await generateImageAsync(
@@ -554,13 +590,13 @@ const withIconImages: ConfigPlugin<Props> = (config, { icons, dimensions }: any)
                 resizeMode: "cover",
                 width: dimension.width,
                 height: dimension.height,
-              }
+              },
             );
 
             const outputAssetPath = path.join(outputIconsetPath, iconFileName);
             await fs.promises.writeFile(outputAssetPath, source);
           }
-        }
+        },
       );
 
       return config;
@@ -575,7 +611,7 @@ function resolveIcons(props: string[] | IconSet | void): Props["icons"] {
   if (Array.isArray(props)) {
     icons = props.reduce(
       (prev, curr, i) => ({ ...prev, [i]: { image: curr } }),
-      {}
+      {},
     );
   } else if (props) {
     icons = props;
@@ -593,7 +629,7 @@ function resolveIconDimensions(config: ExpoConfig): Required<IconDimensions>[] {
   }
 
   return IOS_ICON_DIMENSIONS.filter(
-    ({ target }) => !target || targets.includes(target)
+    ({ target }) => !target || targets.includes(target),
   ).map((dimension) => ({
     ...dimension,
     target: dimension.target ?? null,
@@ -611,7 +647,7 @@ function getIconName(name: string) {
 function getIconAssetFileName(
   key: string,
   variant: IconVariant,
-  dimension: Required<IconDimensions>
+  dimension: Required<IconDimensions>,
 ) {
   const name = `${getIconName(key)}-${variant}`;
   const size = `${dimension.size}x${dimension.size}@${dimension.scale}x`;
@@ -622,7 +658,7 @@ function getIconAssetFileName(
 function generateIconsetContents(
   iconset: IosIconSet,
   key: string,
-  dimension: Required<IconDimensions>
+  dimension: Required<IconDimensions>,
 ) {
   const lightFileName = getIconAssetFileName(key, "light", dimension);
   const images: AssetImage[] = [
@@ -683,8 +719,8 @@ async function iterateIconsAndDimensionsAsync(
     iconAndDimension: {
       icon: Props["icons"][string];
       dimension: Props["dimensions"][0];
-    }
-  ) => Promise<void>
+    },
+  ) => Promise<void>,
 ) {
   for (const [iconKey, icon] of Object.entries(icons)) {
     for (const dimension of dimensions) {
