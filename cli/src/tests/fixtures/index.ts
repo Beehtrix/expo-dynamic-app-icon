@@ -5,7 +5,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-import { Color, createImage, encodePng, Rgba } from '../image';
+import { Color, createImage, encodePng, Rgba } from '../../image';
 
 export const RED: Color = { r: 232, g: 69, b: 44, a: 255 };
 export const NAVY: Color = { r: 11, g: 31, b: 58, a: 255 };

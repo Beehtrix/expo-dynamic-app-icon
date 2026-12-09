@@ -165,6 +165,26 @@ describe('doctor', () => {
     expect(codesOf(r)).toEqual(['config-unreadable']);
   });
 
+  it('reads the plugin options from a dynamic app.config.js through expo/config', () => {
+    const dir = makeProject({ pluginVersion: '4.0.0', options: { fromJson: good } });
+    dirs.push(dir);
+    writeImages(dir);
+    // let the project resolve this repo's expo / @expo/config
+    fs.symlinkSync(path.resolve(__dirname, '..', '..', '..', 'node_modules'), path.join(dir, 'node_modules'), 'dir');
+    fs.writeFileSync(
+      path.join(dir, 'app.config.js'),
+      `module.exports = ({ config }) => ({
+        ...config,
+        plugins: [['./fake-plugin', { fromJs: ${JSON.stringify(good)} }]],
+      });\n`
+    );
+    const r = runDoctor({ projectRoot: dir });
+    expect(r.configLoader).toBe('expo/config');
+    expect(path.basename(r.configFile!)).toBe('app.config.js');
+    expect(r.icons.map((i) => i.key)).toEqual(['fromJs']);
+    expect(r.issues).toEqual([]);
+  });
+
   it('formats readable text', () => {
     const r = doctor({ summer: good, broken: { ios: './img/nope.png' } });
     const text = formatDoctor(r, painter(false));
