@@ -1,54 +1,69 @@
 {
   "name": "@howincodes/expo-dynamic-app-icon",
   "version": "3.0.2",
-  "description": "Programmatically change the app icon in Expo.",
+  "description": "Change your app icon at runtime in Expo apps, with a config plugin for iOS and Android.",
   "main": "build/index.js",
   "types": "build/index.d.ts",
   "files": [
     "build",
-    "plugin",
-    "ios",
-    "android",
-    "src",
-    "expo-module.config.json",
+    "plugin/build",
     "app.plugin.js",
-    "README.md"
+    "ios",
+    "android/build.gradle",
+    "android/src/main",
+    "src",
+    "!**/__tests__",
+    "!**/__mocks__",
+    "!**/*.tsbuildinfo",
+    "expo-module.config.json",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "expo-module build",
     "build:plugin": "tsc --build ./plugin",
     "clean": "expo-module clean",
-    "lint": "expo-module lint",
-    "test": "expo-module test",
+    "lint": "expo-module lint && expo-module lint plugin",
+    "test": "expo-module test plugin",
     "prepare": "expo-module prepare",
     "prepublishOnly": "expo-module prepublishOnly",
     "expo-module": "expo-module",
     "open:ios": "open -a \"Xcode\" example/ios",
-    "open:android": "open -a \"Android Studio\" example/android"
+    "open:android": "open -a \"Android Studio\" example/android",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p plugin",
+    "check:pack": "node scripts/check-pack.js"
   },
   "keywords": [
     "react-native",
     "expo",
     "expo-dynamic-app-icon",
-    "ExpoDynamicAppIcon"
+    "app-icon",
+    "alternate-icons",
+    "dynamic-icon",
+    "config-plugin",
+    "ios",
+    "android"
   ],
-  "repository": "https://github.com/howincodes/expo-dynamic-app-icon",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/farisbasha/expo-dynamic-app-icon.git"
+  },
   "bugs": {
-    "url": "https://github.com/howincodes/expo-dynamic-app-icon/issues"
+    "url": "https://github.com/farisbasha/expo-dynamic-app-icon/issues"
   },
   "author": "Faris Basha T M <bashahowin@gmail.com> (https://github.com/howincodes)",
   "license": "MIT",
-  "homepage": "https://github.com/howincodes/expo-dynamic-app-icon#readme",
+  "homepage": "https://github.com/farisbasha/expo-dynamic-app-icon#readme",
   "dependencies": {
-    "@expo/image-utils": "^0.7.0",
-    "xcode": "^3.0.1"
+    "@expo/image-utils": "^0.7.0"
   },
   "devDependencies": {
-    "@expo/config": "*",
-    "@expo/config-plugins": "*",
     "@types/react": "*",
+    "expo": "^55.0.0",
     "expo-module-scripts": "^4.0.0",
-    "expo-modules-core": "*"
+    "expo-modules-core": "*",
+    "xcode": "^3.0.1"
   },
   "peerDependencies": {
     "expo": ">=53.0.0",
@@ -60,6 +75,5 @@
     "expo-modules-core": {
       "optional": true
     }
-  },
-  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
+  }
 }
