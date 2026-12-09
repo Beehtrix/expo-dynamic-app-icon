@@ -289,7 +289,7 @@ How the Expo packages for alternate icons differ today (December 2026, from each
 | `MainActivity` stays enabled | Yes | Yes | No |
 | Pending change survives process death | Yes | No | No |
 | State API, events, typed errors | Yes | No | No |
-| Private iOS API | Only with `ios.allowSilent` | No | Yes |
+| Private iOS API | Only with `ios.allowSilent` | No | No |
 | Tests and CI | Yes | No | No |
 
 ## FAQ
