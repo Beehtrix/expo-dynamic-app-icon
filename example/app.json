@@ -47,6 +47,15 @@
               "tinted": "./assets/ios_icon_dark_tinted.png"
             },
             "android": "./assets/android_icon_default_dark.png"
+          },
+          "iosOnly": {
+            "ios": "./assets/ios_icon_light.png"
+          },
+          "androidOnly": {
+            "android": {
+              "foregroundImage": "./assets/android_icon_default_dark.png",
+              "backgroundColor": "#1E1E1E"
+            }
           }
         }
       ]

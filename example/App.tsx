@@ -1,14 +1,21 @@
-import { Button, Text, View } from "react-native";
-
 import {
   getAppIcon,
   IconName,
   setAppIcon,
 } from "@howincodes/expo-dynamic-app-icon";
 import { useState } from "react";
+import { Button, Platform, Text, View } from "react-native";
+
+const ICONS: (IconName | null)[] = [
+  null,
+  "light",
+  "dark",
+  Platform.OS === "ios" ? "iosOnly" : "androidOnly",
+];
 
 export default function App() {
-  const [iconName, setIconName] = useState<IconName | "DEFAULT">();
+  const [current, setCurrent] = useState<string>("Press a button");
+  const [lastResult, setLastResult] = useState<string>("");
 
   return (
     <View
@@ -17,31 +24,32 @@ export default function App() {
         backgroundColor: "white",
         alignItems: "center",
         justifyContent: "center",
+        gap: 12,
       }}
     >
-      <View style={{ marginBottom: 16 }}>
-        <Button title="get icon!" onPress={async () => setIconName(await getAppIcon())} />
-        <Text>{iconName || "Press Button!"}</Text>
-      </View>
+      <Button
+        title="Get current icon"
+        onPress={async () => setCurrent(await getAppIcon())}
+      />
+      <Text>Current: {current}</Text>
 
-      <View style={{ marginBottom: 16 }}>
+      {ICONS.map((name) => (
         <Button
-          title="change default icon"
-          onPress={async () => console.log(await setAppIcon(null))}
+          key={name ?? "default"}
+          title={`Set ${name ?? "default"}`}
+          onPress={async () =>
+            setLastResult(String(await setAppIcon(name, true)))
+          }
         />
-      </View>
-
-      <View style={{ marginBottom: 16 }}>
-        <Button
-          title="change light icon"
-          onPress={async () => console.log(await setAppIcon("light", false))}
-        />
-      </View>
+      ))}
 
       <Button
-        title="change dark icon"
-        onPress={async () => console.log(await setAppIcon("dark"))}
+        title="Set unknown icon (should return false)"
+        onPress={async () =>
+          setLastResult(String(await setAppIcon("doesNotExist" as IconName)))
+        }
       />
+      <Text>Last result: {lastResult}</Text>
     </View>
   );
 }
