@@ -29,7 +29,7 @@ import type {
 } from "./types";
 
 export * from "./types";
-// TODO(feat/ui merge): add `export * from "./mockExtras";` here.
+export * from "./mockExtras";
 export { IconError, isIconError };
 
 type MockState = {

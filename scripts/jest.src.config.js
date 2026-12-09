@@ -7,5 +7,5 @@ module.exports = {
   ...preset,
   rootDir: path.join(__dirname, ".."),
   roots: ["<rootDir>/src"],
-  testRegex: "/src/__tests__/.*-test\\.ts$",
+  testRegex: "/src/__tests__/(index|mock|web)-test\\.ts$",
 };

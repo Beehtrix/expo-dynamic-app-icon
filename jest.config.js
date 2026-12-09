@@ -12,6 +12,7 @@ module.exports = {
     rootDir: __dirname,
     roots: ["<rootDir>/src"],
     testRegex: "/__tests__/.*-test\\.tsx?$",
+    testPathIgnorePatterns: ["/node_modules/", "/src/__tests__/(index|mock|web)-test\\.ts$"],
     clearMocks: true,
   })),
 };
