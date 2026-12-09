@@ -4,9 +4,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { PACKAGE_NAME, PLUGIN_NAMES } from './rules';
+import { PACKAGE_NAME, PLUGIN_NAMES, iconMapOf } from './rules';
 
-export type IosIconInput = string | { light?: string; dark?: string; tinted?: string; [k: string]: unknown };
+export type IosIconInput =
+  | string
+  | { light?: string; dark?: string; tinted?: string; icon?: string; [k: string]: unknown };
 export type AndroidIconInput =
   | string
   | {
@@ -14,6 +16,7 @@ export type AndroidIconInput =
       backgroundColor?: string;
       backgroundImage?: string;
       monochromeImage?: string;
+      label?: string;
       [k: string]: unknown;
     };
 export type IconEntry = { ios?: IosIconInput; android?: AndroidIconInput; [k: string]: unknown };
@@ -278,7 +281,8 @@ export function writeIconToStaticConfig(
   if (Array.isArray(t[1]) || typeof t[1] !== 'object') {
     throw new Error('The plugin options are not an object (the old array form is not supported). Convert them first.');
   }
-  const options = t[1] as Record<string, unknown>;
+  // Either form: a plain map of icons, or { icons: {...}, ios?, android? }.
+  const options = iconMapOf(t[1] as Record<string, unknown>);
   const existing = Object.keys(options).find((k) => k.toLowerCase() === key.toLowerCase());
   if (existing !== undefined) {
     if (!opts.force) {

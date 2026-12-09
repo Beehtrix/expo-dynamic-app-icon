@@ -177,6 +177,15 @@ describe('generate --write', () => {
     expect(plugins[0][1].summer).toEqual(r.entry);
   });
 
+  it('adds the icon inside `icons` when the plugin uses the 4.0 options form', () => {
+    const dir = setup({ options: { icons: { existing: { ios: './a.png' } }, ios: { allowSilent: false } } });
+    const r = generateIcon({ projectRoot: dir, source: 'art/logo.png', name: 'summer', write: true });
+    const options = entryFor(dir)[0][1];
+    expect(Object.keys(options)).toEqual(['icons', 'ios']);
+    expect(Object.keys(options.icons)).toEqual(['existing', 'summer']);
+    expect(options.icons.summer).toEqual(r.entry);
+  });
+
   it('converts a bare string entry, creates a missing entry, and refuses duplicates without --force', () => {
     const bare = setup({ bareString: true });
     generateIcon({ projectRoot: bare, source: 'art/solid.png', name: 'solid', write: true });

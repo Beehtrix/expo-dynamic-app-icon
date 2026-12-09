@@ -196,7 +196,8 @@ describe('doctor', () => {
   });
 
   it('exits 1 on errors, 0 on warnings, 1 on warnings with --strict, and prints pure JSON', async () => {
-    const dir = makeProject({ pluginVersion: '4.0.0', options: { summer: { ios: good.ios } } });
+    // One warning: no dark/tinted variants. (iOS-only is only a note on 4.0.)
+    const dir = makeProject({ pluginVersion: '4.0.0', options: { summer: { ios: good.ios.light } } });
     dirs.push(dir);
     writeImages(dir);
     const ok = captureOutput();
@@ -209,5 +210,76 @@ describe('doctor', () => {
 
     fs.writeFileSync(path.join(dir, 'img/ios.png'), createImage(1, 1).data);
     expect(await run(['doctor', '--project', dir], captureOutput().io)).toBe(1);
+  });
+
+  it('reads the 4.0 { icons, ios, android } form', () => {
+    const r = doctor({ icons: { summer: good }, ios: { allowSilent: true }, android: { retiredIcons: ['old'] } });
+    expect(r.icons.map((i) => i.key)).toEqual(['summer']);
+    expect(r.issues.map((i) => i.code)).toEqual(['ios-allow-silent']);
+  });
+
+  it('treats a 3.x icon named icons as an icon', () => {
+    const r = doctor({ icons: good });
+    expect(r.icons.map((i) => i.key)).toEqual(['icons']);
+  });
+
+  it('flags unknown top-level options in the icons form', () => {
+    const r = doctor({ icons: { summer: good }, summer2: good });
+    expect(r.issues).toContainEqual(expect.objectContaining({ level: 'error', code: 'unknown-option' }));
+  });
+
+  it('treats single-platform keys as notes from 4.0', () => {
+    const r = doctor({ summer: good, onlyIos: { ios: good.ios } });
+    expect(r.issues).toContainEqual(expect.objectContaining({ level: 'info', code: 'key-ios-only' }));
+  });
+
+  it('accepts label and backgroundImage without backgroundColor on 4.0', () => {
+    const r = doctor({
+      summer: {
+        ...good,
+        android: {
+          foregroundImage: './img/fg.png',
+          backgroundImage: './img/fg.png',
+          monochromeImage: './img/mono.png',
+          label: 'Summer',
+        },
+      },
+    });
+    expect(r.issues.filter((i) => i.level === 'error')).toEqual([]);
+    expect(r.issues.map((i) => i.code)).not.toContain('unknown-option');
+  });
+
+  describe('Icon Composer (.icon) alternates', () => {
+    const writeIcon = (dir: string, json: unknown, assets: string[] = []) => {
+      fs.mkdirSync(path.join(dir, 'img/sun.icon/Assets'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'img/sun.icon/icon.json'), JSON.stringify(json));
+      for (const a of assets) fs.writeFileSync(path.join(dir, 'img/sun.icon/Assets', a), '<svg/>');
+    };
+    const iconJson = { groups: [{ layers: [{ 'image-name': 'sun.svg' }] }] };
+    const run4 = (dir: string) => runDoctor({ projectRoot: dir });
+
+    it('accepts a valid .icon and notes the size cost', () => {
+      const dir = makeProject({ pluginVersion: '4.0.0', options: { sun: { ios: { icon: './img/sun.icon' } } } });
+      dirs.push(dir);
+      writeIcon(dir, iconJson, ['sun.svg']);
+      const r = run4(dir);
+      expect(r.issues.filter((i) => i.level !== 'info')).toEqual([]);
+      expect(r.issues).toContainEqual(expect.objectContaining({ code: 'ios-icon-composer', level: 'info' }));
+      expect(r.icons[0].sizeEstimate.ios).toBeGreaterThan(1_000_000);
+    });
+
+    it('reports a missing icon.json, missing assets and plugin versions without support', () => {
+      const dir = makeProject({ pluginVersion: '4.0.0', options: { sun: { ios: './img/sun.icon' } } });
+      dirs.push(dir);
+      writeIcon(dir, iconJson);
+      expect(run4(dir).issues).toContainEqual(expect.objectContaining({ code: 'ios-icon-composer-asset-missing' }));
+      fs.rmSync(path.join(dir, 'img/sun.icon/icon.json'));
+      expect(run4(dir).issues).toContainEqual(expect.objectContaining({ code: 'ios-icon-composer-invalid' }));
+
+      const old = makeProject({ pluginVersion: '3.0.2', options: { sun: { ios: { icon: './img/sun.icon' } } } });
+      dirs.push(old);
+      writeIcon(old, iconJson, ['sun.svg']);
+      expect(run4(old).issues).toContainEqual(expect.objectContaining({ code: 'ios-icon-composer', level: 'error' }));
+    });
   });
 });

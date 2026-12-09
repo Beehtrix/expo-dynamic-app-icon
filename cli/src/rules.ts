@@ -28,7 +28,57 @@ export const IOS_ICON_SIZE = 1024;
 export const ANDROID_FOREGROUND_MIN = 512;
 export const ANDROID_FOREGROUND_RENDER = 432;
 /** Legacy (non-adaptive) icon sizes the plugin renders per density, square + round. */
-export const ANDROID_LEGACY_SIZES = [162, 108, 216, 324, 432];
+export const ANDROID_LEGACY_SIZES = [48, 72, 96, 144, 192];
+/** Plugin 3.x rendered legacy icons at 108dp-based sizes (2.25x too large). */
+export const ANDROID_LEGACY_SIZES_3X = [162, 108, 216, 324, 432];
+
+/** First plugin version with each feature. */
+export const FEATURE_VERSIONS = {
+  /** Icons with only an `ios` or only an `android` entry build correctly. */
+  singlePlatformKeys: '3.0.3',
+  /** monochromeImage, backgroundImage, label, .icon alternates, the `{ icons, ios, android }` form. */
+  v4Options: '4.0.0',
+} as const;
+
+/** `true` when `version` (null = unknown, assume current) has `feature`. */
+export function supports(version: string | null, feature: keyof typeof FEATURE_VERSIONS): boolean {
+  return version === null || compareVersions(version, FEATURE_VERSIONS[feature]) >= 0;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Mirror of the plugin's rule: `true` when `value` is a single icon entry such as
+ * `{ ios: "a.png" }` (only ios/android keys whose values are a path or a
+ * `{ light }` / `{ foregroundImage }` object).
+ */
+export function looksLikeIconEntry(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  const keys = Object.keys(value);
+  if (!keys.length || !keys.every((k) => k === 'ios' || k === 'android')) return false;
+  return keys.every((k) => {
+    const entry = value[k];
+    return typeof entry === 'string' || (isPlainObject(entry) && ('light' in entry || 'foregroundImage' in entry));
+  });
+}
+
+/** Mirror of the plugin's rule: the 4.0 `{ icons: {...}, ios?, android? }` options form. */
+export function isOptionsForm(options: unknown): options is { icons: Record<string, unknown> } & Record<string, unknown> {
+  return isPlainObject(options) && isPlainObject(options.icons) && !looksLikeIconEntry(options.icons);
+}
+
+/** Top-level keys allowed next to `icons` in the options form. */
+export const OPTION_KEYS = ['icons', 'ios', 'android', 'typesFile'];
+
+/** The icon map of plugin options in either form. */
+export function iconMapOf(options: Record<string, unknown>): Record<string, unknown> {
+  return isOptionsForm(options) ? options.icons : options;
+}
+
+/** Approximate app-size cost of one Icon Composer (.icon) alternate, from the 4.0 glass spike. */
+export const IOS_GLASS_ICON_BYTES = 2_000_000;
 
 /** Same transform as the plugin's getSafeResourceName(). */
 export function androidResourceName(key: string): string {

@@ -31,19 +31,23 @@ without running any config plugins, and then finds this package's plugin options
 | Area | Check | Level |
 | --- | --- | --- |
 | Config | Plugin missing from `plugins`, listed twice, has no options, or uses the old array form | error / warning |
+| Config | The `{ "icons": ..., "ios": ..., "android": ... }` form with a plugin older than 4.0, or unknown keys next to `icons` | error |
+| Config | `ios.allowSilent` is on (private API) | info |
 | Keys | Only letters, digits and `_` (Android component names and the iOS build setting) | error |
 | Keys | Two keys that differ only in letter case or map to the same Android resource (`Dark` / `dark`) | error |
 | Keys | Reserved names (`default`) or names that overwrite `ic_launcher` | error |
-| Keys | Key set for only one platform | warning (error on plugin 3.0.2 and older, which breaks the Android build) |
+| Keys | Key set for only one platform | note on plugin 4.0+, warning on 3.0.3, error on 3.0.2 and older (which breaks the Android build) |
 | Images | File exists, is readable, and is PNG (JPEG gets a warning, WebP an error) | error |
 | Images | Image is square | error |
 | iOS | Image is 1024×1024 | warning |
 | iOS | The light icon has no transparent pixels (the plugin flattens them onto white) | warning |
 | iOS | Dark and tinted variants exist (iOS 18+) | warning |
+| iOS | A `.icon` (Icon Composer) alternate is a folder with `icon.json`, every image it names is in `Assets/`, and it is not mixed with PNG variants. Notes the Xcode 26.4 minimum and the 1-3 MB size cost | error / info |
 | Android | Adaptive foreground artwork stays inside the 66dp safe zone | warning |
 | Android | Foreground and monochrome layers have transparency | warning |
 | Android | Monochrome layer exists (themed icons on Android 13+, auto-theming on Android 16 QPR2+) | warning |
-| Android | `backgroundColor` is present and is `#RGB`, `#ARGB`, `#RRGGBB` or `#AARRGGBB` | error |
+| Android | `backgroundColor` (or, on 4.0+, `backgroundImage`) is present; the colour is `#RGB`, `#ARGB`, `#RRGGBB` or `#AARRGGBB` | error |
+| Android | `label` is a non-empty string (ignored before 4.0) | error / info |
 | Android | A plain PNG is used instead of an adaptive icon | warning |
 | Size | Estimated app-size cost of each alternate icon | info |
 
@@ -58,7 +62,7 @@ guide: store compression and app thinning change the final number.
 expo-dynamic-app-icon doctor
 
   Project  example (app.json)
-  Plugin   @howincodes/expo-dynamic-app-icon 3.0.2
+  Plugin   @howincodes/expo-dynamic-app-icon 4.0.0
   Icons    light, dark
 
   ⚠ light
@@ -175,6 +179,7 @@ Without `--write`, the tool prints the snippet to paste into the plugin options:
 
 With `--write`, the tool edits `app.json` for you:
 
+- It adds the icon inside `icons` when the plugin options use the 4.0 `{ "icons": ... }` form.
 - It adds the plugin entry if the plugin is missing, and turns a bare `"@howincodes/expo-dynamic-app-icon"` string into a `[name, options]` pair.
 - It refuses to replace an existing key unless you pass `--force`.
 - It keeps your indentation, key order and trailing newline, and writes the file atomically.

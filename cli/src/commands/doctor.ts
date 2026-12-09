@@ -19,7 +19,11 @@ import {
   ANDROID_FOREGROUND_MIN,
   ANDROID_FOREGROUND_RENDER,
   ANDROID_LEGACY_SIZES,
-  compareVersions,
+  ANDROID_LEGACY_SIZES_3X,
+  IOS_GLASS_ICON_BYTES,
+  OPTION_KEYS,
+  isOptionsForm,
+  supports,
   findCollisions,
   IOS_ICON_SIZE,
   PACKAGE_NAME,
@@ -177,7 +181,47 @@ export function runDoctor({ projectRoot }: DoctorOptions): DoctorReport {
     return finish(report);
   }
 
-  const iconMap = options as Record<string, IconEntry>;
+  const version = report.plugin.version;
+  let iconMap = options as Record<string, IconEntry>;
+  if (isOptionsForm(options)) {
+    if (!supports(version, 'v4Options')) {
+      add({
+        level: 'error',
+        code: 'options-form-unsupported',
+        key: null,
+        platform: 'config',
+        message: `Plugin ${version} does not understand the { "icons": ... } options form (supported from 4.0.0); it would treat "icons" as an icon name.`,
+        hint: 'Upgrade the package, or list the icons directly in the plugin options.',
+      });
+    }
+    for (const extra of Object.keys(options).filter((k) => !OPTION_KEYS.includes(k))) {
+      add({
+        level: 'error',
+        code: 'unknown-option',
+        key: null,
+        platform: 'config',
+        message: `Unknown plugin option "${extra}". With the "icons" form, every icon goes inside "icons".`,
+      });
+    }
+    const ios = (options as Record<string, any>).ios;
+    if (ios !== undefined && (typeof ios !== 'object' || ios === null || Array.isArray(ios))) {
+      add({ level: 'error', code: 'option-invalid', key: null, platform: 'ios', message: '"ios" options must be an object.' });
+    } else if (ios?.allowSilent === true) {
+      add({
+        level: 'info',
+        code: 'ios-allow-silent',
+        key: null,
+        platform: 'ios',
+        message:
+          'ios.allowSilent compiles in a private UIKit API (App Review guideline 2.5.1 allows public APIs only); users report the alert shows on iOS 26.1+ anyway.',
+      });
+    }
+    const android = (options as Record<string, any>).android;
+    if (android !== undefined && (typeof android !== 'object' || android === null || Array.isArray(android))) {
+      add({ level: 'error', code: 'option-invalid', key: null, platform: 'android', message: '"android" options must be an object.' });
+    }
+    iconMap = options.icons as Record<string, IconEntry>;
+  }
   const keys = Object.keys(iconMap);
   if (keys.length === 0) {
     add({
@@ -200,9 +244,9 @@ export function runDoctor({ projectRoot }: DoctorOptions): DoctorReport {
     });
   }
 
-  const version = report.plugin.version;
-  const legacyPlugin = version !== null && compareVersions(version, '3.0.2') <= 0;
-  const preMonochromePlugin = version !== null && compareVersions(version, '4.0.0') < 0;
+  const legacyPlugin = !supports(version, 'singlePlatformKeys');
+  const preMonochromePlugin = !supports(version, 'v4Options');
+  const legacySizes = preMonochromePlugin ? ANDROID_LEGACY_SIZES_3X : ANDROID_LEGACY_SIZES;
   const probeCache = new Map<string, { probe?: ImageProbe; error?: string; bytes: number; isDir: boolean; exists: boolean }>();
 
   for (const key of keys) {
@@ -250,7 +294,7 @@ export function runDoctor({ projectRoot }: DoctorOptions): DoctorReport {
     }
     if (!hasAndroid) {
       add({
-        level: legacyPlugin ? 'error' : 'warning',
+        level: legacyPlugin ? 'error' : preMonochromePlugin ? 'warning' : 'info',
         code: 'key-ios-only',
         key,
         platform: 'android',
@@ -262,7 +306,7 @@ export function runDoctor({ projectRoot }: DoctorOptions): DoctorReport {
     }
     if (!hasIos) {
       add({
-        level: 'warning',
+        level: preMonochromePlugin ? 'warning' : 'info',
         code: 'key-android-only',
         key,
         platform: 'ios',
@@ -417,7 +461,29 @@ export function runDoctor({ projectRoot }: DoctorOptions): DoctorReport {
     };
 
     // ----- iOS -----
-    if (hasIos) {
+    const glassPath =
+      typeof icon.ios === 'string' && /\.icon\/?$/.test(icon.ios)
+        ? icon.ios
+        : icon.ios && typeof icon.ios === 'object' && 'icon' in icon.ios
+          ? (icon.ios as { icon?: unknown }).icon
+          : undefined;
+    if (hasIos && glassPath !== undefined) {
+      checkGlassIcon(glassPath, {
+        projectRoot,
+        supported: !preMonochromePlugin,
+        version,
+        mixed: typeof icon.ios === 'object' && Object.keys(icon.ios as object).length > 1,
+        add: (issue) => add({ ...issue, key, platform: 'ios' }),
+      });
+      iconReport.images.push({
+        role: 'ios-light',
+        platform: 'ios',
+        path: String(glassPath),
+        exists: typeof glassPath === 'string' && fs.existsSync(path.resolve(projectRoot, glassPath)),
+        status: 'ok',
+      });
+      if (!preMonochromePlugin) iconReport.sizeEstimate.ios += IOS_GLASS_ICON_BYTES;
+    } else if (hasIos) {
       const ios = icon.ios as IosIconInput;
       let variants: Partial<Record<'light' | 'dark' | 'tinted', unknown>>;
       if (typeof ios === 'string') {
@@ -470,7 +536,7 @@ export function runDoctor({ projectRoot }: DoctorOptions): DoctorReport {
       if (typeof android === 'string') {
         const img = inspect('android-legacy', android);
         if (img?.bytes && img.width) {
-          const px = ANDROID_LEGACY_SIZES.reduce((s, n) => s + n * n, 0) * 2;
+          const px = legacySizes.reduce((s, n) => s + n * n, 0) * 2;
           iconReport.sizeEstimate.android += scaleBytes(img, px);
         }
         add({
@@ -483,7 +549,7 @@ export function runDoctor({ projectRoot }: DoctorOptions): DoctorReport {
           hint: 'Use { "foregroundImage", "backgroundColor", "monochromeImage" }; "generate" creates them.',
         });
       } else if (typeof android === 'object' && !Array.isArray(android)) {
-        const known = ['foregroundImage', 'backgroundColor', 'backgroundImage', 'monochromeImage'];
+        const known = ['foregroundImage', 'backgroundColor', 'backgroundImage', 'monochromeImage', 'label'];
         for (const extra of Object.keys(android).filter((k) => !known.includes(k))) {
           add({ level: 'warning', code: 'unknown-option', key, platform: 'android', message: `Unknown Android option "${extra}" is ignored.` });
         }
@@ -495,16 +561,18 @@ export function runDoctor({ projectRoot }: DoctorOptions): DoctorReport {
             iconReport.sizeEstimate.android += scaleBytes(img, ANDROID_FOREGROUND_RENDER * ANDROID_FOREGROUND_RENDER) + 600;
           }
         }
-        if (android.backgroundColor === undefined) {
+        if (android.backgroundColor === undefined && (preMonochromePlugin || android.backgroundImage === undefined)) {
           add({
             level: 'error',
             code: 'android-background-color-missing',
             key,
             platform: 'android',
-            message: '"android" object has no "backgroundColor" (the plugin requires it).',
+            message: preMonochromePlugin
+              ? '"android" object has no "backgroundColor" (the plugin requires it).'
+              : '"android" object has neither "backgroundColor" nor "backgroundImage".',
             hint: 'Add for example "backgroundColor": "#FFFFFF".',
           });
-        } else if (!isAndroidHexColor(android.backgroundColor)) {
+        } else if (android.backgroundColor !== undefined && !isAndroidHexColor(android.backgroundColor)) {
           add({
             level: 'error',
             code: 'android-background-color-invalid',
@@ -519,6 +587,11 @@ export function runDoctor({ projectRoot }: DoctorOptions): DoctorReport {
           if (preMonochromePlugin) {
             add({ level: 'info', code: 'option-unsupported', key, platform: 'android', message: `"backgroundImage" is ignored by plugin ${version}.` });
           }
+        }
+        if (android.label !== undefined && preMonochromePlugin) {
+          add({ level: 'info', code: 'option-unsupported', key, platform: 'android', message: `"label" is ignored by plugin ${version} (supported from 4.0.0).` });
+        } else if (android.label !== undefined && (typeof android.label !== 'string' || !android.label.trim())) {
+          add({ level: 'error', code: 'android-label-invalid', key, platform: 'android', message: '"label" must be a non-empty string.' });
         }
         if (android.monochromeImage !== undefined) {
           const img = inspect('android-monochrome', android.monochromeImage);
@@ -663,4 +736,90 @@ export function formatDoctor(report: DoctorReport, c: Painter, sym = symbols()):
   }
   lines.push('');
   return lines.join('\n');
+}
+
+type GlassIssue = { level: Level; code: string; message: string; hint?: string; file?: string };
+
+/**
+ * Checks for an Icon Composer `.icon` alternate (plugin 4.0+): the folder exists
+ * and has an icon.json, every image it names is in Assets/, and it is not mixed
+ * with PNG variants (Xcode ignores a same-named PNG set).
+ */
+function checkGlassIcon(
+  rel: unknown,
+  ctx: {
+    projectRoot: string;
+    supported: boolean;
+    version: string | null;
+    mixed: boolean;
+    add: (issue: GlassIssue) => void;
+  }
+) {
+  if (typeof rel !== 'string' || !rel) {
+    ctx.add({ level: 'error', code: 'image-path-invalid', message: 'The iOS "icon" path must be a non-empty string.' });
+    return;
+  }
+  if (!ctx.supported) {
+    ctx.add({
+      level: 'error',
+      code: 'ios-icon-composer',
+      file: rel,
+      message: `Icon Composer (.icon) alternates are not supported by plugin ${ctx.version} (supported from 4.0.0).`,
+      hint: 'Upgrade the package, or export a 1024px PNG from Icon Composer.',
+    });
+    return;
+  }
+  if (ctx.mixed) {
+    ctx.add({
+      level: 'error',
+      code: 'ios-icon-composer-mixed',
+      file: rel,
+      message: 'An iOS "icon" (.icon) cannot be combined with "light", "dark" or "tinted": Xcode generates the flat fallbacks itself.',
+    });
+  }
+  const abs = path.resolve(ctx.projectRoot, rel);
+  const jsonPath = path.join(abs, 'icon.json');
+  if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) {
+    ctx.add({ level: 'error', code: 'image-missing', file: rel, message: `Icon Composer folder not found: ${rel}`, hint: `Resolved to ${abs}` });
+    return;
+  }
+  if (!fs.existsSync(jsonPath)) {
+    ctx.add({
+      level: 'error',
+      code: 'ios-icon-composer-invalid',
+      file: rel,
+      message: `${rel} has no icon.json, so it is not an Icon Composer file.`,
+      hint: 'Save the icon from Icon Composer (Xcode 26) and point "ios.icon" at the .icon folder.',
+    });
+    return;
+  }
+  try {
+    const json = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+    const names = new Set<string>();
+    for (const group of Array.isArray(json?.groups) ? json.groups : []) {
+      for (const layer of Array.isArray(group?.layers) ? group.layers : []) {
+        if (typeof layer?.['image-name'] === 'string') names.add(layer['image-name']);
+      }
+    }
+    for (const name of names) {
+      if (!fs.existsSync(path.join(abs, 'Assets', name))) {
+        ctx.add({
+          level: 'error',
+          code: 'ios-icon-composer-asset-missing',
+          file: rel,
+          message: `icon.json uses "${name}", which is not in ${rel}/Assets.`,
+        });
+      }
+    }
+  } catch (e: any) {
+    ctx.add({ level: 'error', code: 'ios-icon-composer-invalid', file: rel, message: `Cannot read ${rel}/icon.json: ${e.message}` });
+    return;
+  }
+  ctx.add({
+    level: 'info',
+    code: 'ios-icon-composer',
+    file: rel,
+    message:
+      'Liquid Glass (.icon) alternate: needs Xcode 26.4+ to build. Xcode adds flat light/dark/tinted fallbacks for iOS 18 and older, so each one adds about 1-3 MB to the app.',
+  });
 }
