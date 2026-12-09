@@ -1,4 +1,4 @@
-<!-- HEADER: banner goes here (light/dark <picture>, from .github/assets/) -->
+<!-- HEADER: banner goes here -->
 
 <h1 align="center">expo-dynamic-app-icon</h1>
 
@@ -82,7 +82,7 @@ await getAppIcon();         // "sunset" or "DEFAULT"
 
 The package contains native code, so it does not run in Expo Go. Use a [development build](https://docs.expo.dev/develop/development-builds/introduction/).
 
-<!-- DIAGRAM: "how it works" (app.json -> prebuild -> native assets -> setAppIcon) goes here -->
+<!-- DIAGRAM -->
 
 ## Configuration
 
@@ -193,7 +193,7 @@ How the Expo packages for alternate icons differ today (December 2026, from each
 
 **Can I add icons with an over-the-air update?** No. OTA updates only change JavaScript and assets, not native resources.
 
-**Which Expo versions are supported?** Expo SDK 53 and newer.
+**Which Expo versions are supported?** The package requires Expo SDK 53 or newer. The example app in this repository uses SDK 53.
 
 **Why does prebuild stop with an icon name error?** Icon names become part of Android component and resource names and iOS asset names. Rename the icon to letters, digits and underscores, starting with a letter.
 

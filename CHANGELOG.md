@@ -6,7 +6,7 @@ All notable changes to `@howincodes/expo-dynamic-app-icon` are listed here.
 
 ### Breaking changes
 
-- **Icon names are validated at prebuild.** Names must start with a letter and use only letters, digits and underscores (`/^[A-Za-z][A-Za-z0-9_]*$/`). Names that differ only by letter case are rejected, and `default` (any case) is reserved because `getAppIcon()` returns `"DEFAULT"` for the primary icon. These names produced broken or ambiguous builds before; prebuild now stops with a message that says what to rename.
+- **Icon names are validated at prebuild.** Names must start with a letter and use only letters, digits and underscores (`/^[A-Za-z][A-Za-z0-9_]*$/`). Names that differ only by letter case are rejected, and `default` (any case) is reserved because `getAppIcon()` returns `"DEFAULT"` for the primary icon. Prebuild stops with a message that says what to rename. On Android, renaming an icon also renames its launcher alias: a device that had the old icon selected can be left with no enabled launcher entry after the update. Until the Android launcher migration in this release covers that case, switch those users back with `setAppIcon(null)` in an app version shipped before the rename.
 - **The array form of the plugin options is rejected.** It never produced a working icon; pass an object of icons instead.
 - **Android icon files are renamed.** Single-image (legacy) Android icons are now written as `ic_launcher_dynamic_<name>.png` instead of `<name>.png`, so they cannot clash with other resources and can be cleaned up safely. Run `npx expo prebuild --clean` once after upgrading.
 
