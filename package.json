@@ -3,6 +3,9 @@
   "version": "3.0.2",
   "description": "Programmatically change the app icon in Expo.",
   "main": "build/index.js",
+  "bin": {
+    "expo-dynamic-app-icon": "cli/bin.js"
+  },
   "types": "build/index.d.ts",
   "files": [
     "build",
@@ -12,11 +15,15 @@
     "src",
     "expo-module.config.json",
     "app.plugin.js",
+    "cli/bin.js",
+    "cli/build",
     "README.md"
   ],
   "scripts": {
     "build": "expo-module build",
     "build:plugin": "tsc --build ./plugin",
+    "build:cli": "expo-module build cli",
+    "test:cli": "expo-module test cli",
     "clean": "expo-module clean",
     "lint": "expo-module lint",
     "test": "expo-module test",
