@@ -76,7 +76,7 @@ export function validateIcons(icons: IconSet): void {
     if (!ICON_NAME_PATTERN.test(name)) {
       throw new DynamicAppIconConfigError(
         `Invalid icon name "${name}". Icon names must start with a letter and contain only letters, digits and underscores (${ICON_NAME_PATTERN}). ` +
-          `They are used in Android component and resource names and iOS asset names, so characters such as spaces, dashes and dots break the build. ` +
+          `Names become part of Android component and resource names and iOS asset names, where other characters are not safe. ` +
           `Rename it, for example to "${suggestName(name)}".`,
       );
     }
