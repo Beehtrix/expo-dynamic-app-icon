@@ -22,6 +22,7 @@ import type {
 
 export * from "./types";
 export { IconError, isIconError } from "./errors";
+export * from "./extras";
 
 function warnUnavailable() {
   warnOnce(

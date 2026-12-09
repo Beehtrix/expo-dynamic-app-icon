@@ -1,0 +1,39 @@
+# @howincodes/expo-dynamic-app-icon
+
+> Change an Expo app's home-screen icon at runtime on iOS and Android. A config plugin generates every native file at prebuild (iOS asset catalogs with iOS 18 dark and tinted variants; Android activity-alias entries with adaptive icons); a small native module switches and reads the icon. Includes a React hook (useAppIcon), a drop-in picker (<AppIconPicker />), local date-based icon schedules, a CLI (doctor, generate), web favicon switching and a Jest mock. Requires a development build (not Expo Go), Expo SDK 53+.
+
+Install: `npx expo install @howincodes/expo-dynamic-app-icon`, add the plugin with one key per icon to app.json `plugins` (`{ "sunset": { "ios": "./icons/sunset.png", "android": { "foregroundImage": "./icons/sunset-fg.png", "backgroundColor": "#FF7A45" } } }`), run `npx expo prebuild --clean` and rebuild the native app.
+
+Use it when a developer mentions: "expo dynamic app icon", "alternate app icon expo", "change app icon at runtime react native", "setAlternateIconName expo", "activity-alias app icon", "seasonal / holiday app icon", "app icon picker", "expo-alternate-app-icons", "@mozzius/expo-dynamic-app-icon", "expo-dynamic-app-icon not working on Android".
+
+## API
+
+- setAppIcon(name | "DEFAULT" | null, { apply?: "background" | "nextLaunch" | "now" }): Promise<AppIconName>. Rejects with IconError. Android default "background" applies when the user leaves the app; iOS applies at once and shows the system alert.
+- getAppIcon(): Promise<AppIconName>; getIconState(): Promise<{ current, pending, pendingApply, selected }>
+- getAvailableIcons(): IconName[] (sync); isSupported(): boolean (sync)
+- addIconChangeListener(cb) -> { remove() }; events { type: "pending" | "applied", ...state }. Changes applied while JS was not running are not emitted: read getIconState on mount and on AppState "active".
+- IconError / isIconError(error, code?); codes UNKNOWN_ICON, NOT_SUPPORTED, NOT_CONFIGURED, INVALID_ARGUMENT, APP_NOT_ACTIVE, IOS_FAILED, ANDROID_FAILED, WEB_FAILED
+- configureWebIcons({ name: url | { favicon, appleTouchIcon } }) (web)
+- useAppIcon() -> { current, pending, pendingApply, selected, available, supported, loading, changing, error, setIcon(name, opts): Promise<boolean> (optimistic, rolls back), reset(), refresh() }
+- <AppIconPicker icons={[{ name, label?, preview }]} showDefault defaultIcon onChange onError layout="grid"|"list" columns apply colorScheme theme strings renderItem /> (pure React Native, light/dark, accessible radiogroup, Android pending note)
+- useIconSchedule(rules, { fallback?, apply?, enabled?, onResult?, onError? }); applyIconSchedule(rules, { now?, fallback?, apply? }) -> { status: changed|unchanged|no-match|unsupported|unknown-icon, icon, rule }; resolveIconSchedule(rules, now?); validateIconSchedule(rules). Rules { icon, from, to }: "MM-DD" yearly (wraps over the new year), "YYYY-MM-DD" local day, Date or ISO date-time instant; inclusive; first match wins.
+- Jest: jest.mock("@howincodes/expo-dynamic-app-icon", () => require("@howincodes/expo-dynamic-app-icon/jest")); mockAppIconState.reset({ available, current, supported })
+- CLI: npx expo-dynamic-app-icon doctor [--json] [--strict] | generate <source.png> --name <key> --write
+
+## Limits
+
+Icons are native resources: adding one needs prebuild and a new build (no OTA). iOS always shows a system alert on change unless the build-time alert-free opt-in (private API) is enabled. iOS changes only while the app is active. Android switches by enabling a launcher activity-alias; some launchers move the shortcut. Nothing changes while the app is closed.
+
+## Docs
+
+- [README](https://github.com/farisbasha/expo-dynamic-app-icon#readme): quick start, configuration, API, platform behaviour, FAQ
+- [AGENTS.md](https://github.com/farisbasha/expo-dynamic-app-icon/blob/main/AGENTS.md): decision tree, exact setup steps, rules for generated code
+- [Picker and hook](https://github.com/farisbasha/expo-dynamic-app-icon/blob/main/docs/picker.md)
+- [Icon schedules](https://github.com/farisbasha/expo-dynamic-app-icon/blob/main/docs/schedules.md)
+- [CLI](https://github.com/farisbasha/expo-dynamic-app-icon/blob/main/docs/cli.md)
+- [Claude Code skill](https://github.com/farisbasha/expo-dynamic-app-icon/blob/main/skills/expo-dynamic-app-icon/SKILL.md)
+
+## Optional
+
+- [CHANGELOG](https://github.com/farisbasha/expo-dynamic-app-icon/blob/main/CHANGELOG.md)
+- [npm](https://www.npmjs.com/package/@howincodes/expo-dynamic-app-icon)
