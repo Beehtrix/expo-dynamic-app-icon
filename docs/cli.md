@@ -63,10 +63,14 @@ expo-dynamic-app-icon doctor
 
   ⚠ light
       ✓ iOS light           ./assets/ios_icon_light.png  1024×1024 · PNG · opaque
-      ⚠ Android foreground  ./assets/android_icon_default_light.png  1024×1024 · PNG · transparent
+      ⚠ Android foreground  ./assets/android_icon_default_light.png  1024×1024 · PNG · 20% transparent
+      ℹ ./assets/ios_icon_light.png has an alpha channel but every pixel is opaque; the plugin strips it.
       ⚠ No dark or tinted variant: iOS 18+ dark and tinted modes fall back to an automatic version of the light icon.
         → Use { "light": ..., "dark": ..., "tinted": ... }; "generate" creates all three.
-      ⚠ 71% of the artwork in ./assets/android_icon_default_light.png lies outside the 66dp safe zone ...
+      ⚠ 71% of the artwork in ./assets/android_icon_default_light.png lies outside the 66dp safe zone and may be clipped by launcher masks.
+        → Keep the logo inside the central 61% circle (66 of 108dp).
+      ⚠ No monochrome layer: Android 13+ themed icons skip it, and Android 16 QPR2+ auto-themes it, which can look wrong.
+        → Add "monochromeImage" (a white silhouette on transparency); "generate" creates one.
       ≈ 434 KB app size (iOS 357 KB, Android 77 KB)
 
   0 errors · 4 warnings · 2 notes
@@ -182,7 +186,7 @@ Run `npx expo prebuild --clean` afterwards so the native projects pick up the ne
 
 ```sh
 npm run build:cli   # compile cli/src to cli/build
-npm run test:cli    # Jest tests in cli/src/__tests__
+npm run test:cli    # Jest tests in cli/src/tests
 ```
 
 The CLI depends only on `pngjs` for PNG reading and writing. Resizing, masking, keying and
