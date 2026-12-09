@@ -31,6 +31,9 @@ const mustInclude = [
   "build/index.js",
   "build/index.d.ts",
   "build/types.d.ts",
+  "build/mock.js",
+  "jest.js",
+  "jest.d.ts",
   "plugin/build/withDynamicIcon.js",
   "ios/ExpoDynamicAppIconModule.swift",
   "ios/ExpoDynamicAppIcon.podspec",
@@ -58,13 +61,16 @@ for (const file of files) {
   }
 }
 
-// The shipped registry type must stay generic; apps narrow it at prebuild.
+// The shipped registry must stay empty; apps narrow IconName through module
+// augmentation in their own project (the plugin writes that file).
 const typesFile = path.join(root, "build", "types.d.ts");
 if (
   fs.existsSync(typesFile) &&
-  !/IconName: string;/.test(fs.readFileSync(typesFile, "utf8"))
+  !/interface DynamicAppIconRegistry \{\s*\}/.test(
+    fs.readFileSync(typesFile, "utf8"),
+  )
 ) {
-  errors.push("build/types.d.ts must declare `IconName: string;`");
+  errors.push("build/types.d.ts must declare an empty DynamicAppIconRegistry");
 }
 
 if (errors.length) {

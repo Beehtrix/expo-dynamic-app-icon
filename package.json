@@ -1,6 +1,6 @@
 {
   "name": "@howincodes/expo-dynamic-app-icon",
-  "version": "3.0.2",
+  "version": "4.0.0",
   "description": "Change your app icon at runtime in Expo apps, with a config plugin for iOS and Android.",
   "main": "build/index.js",
   "bin": {
