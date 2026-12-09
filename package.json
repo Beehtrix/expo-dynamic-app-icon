@@ -32,6 +32,7 @@
     "build:plugin": "tsc --build ./plugin",
     "build:cli": "expo-module build cli",
     "test:cli": "expo-module test cli",
+    "test:ui": "expo-module test",
     "clean": "expo-module clean",
     "lint": "expo-module lint --max-warnings 0 && expo-module lint plugin --max-warnings 0",
     "test": "expo-module test plugin",

@@ -43,6 +43,7 @@ jobs:
         run: |
           npm test
           npm run test:cli
+          npm run test:ui
 
       - name: Build
         run: |
