@@ -29,6 +29,9 @@ Alternate app icons need native setup on both platforms: asset catalogs and buil
 - **Typed icon names and typed errors**: `setAppIcon("typo")` fails type checking; failures reject with an `IconError` code.
 - **Web, Expo Go and Jest**: favicon switching on web, a no-op with one warning in Expo Go, and a ready-made Jest mock.
 - **Checked at prebuild**, plus a CLI (`doctor`, `generate`) that checks images and makes every icon variant from one picture.
+- **Ready-made UI**: a `useAppIcon()` hook and a drop-in `<AppIconPicker />` (light and dark, screen reader support, no extra dependencies).
+- **Scheduled icons**: switch to a holiday or event icon on set dates and back again, all on the device.
+- **Built for AI coding agents**: ships `AGENTS.md`, `llms.txt` and a Claude Code skill so agents set it up correctly.
 - **Leaves extension targets alone**: widgets and notification extensions are not touched.
 
 ## Quick start
@@ -228,6 +231,43 @@ mockAppIconState.reset({ available: ["sunset"], platform: "android" });
 mockAppIconState.applyPending();
 ```
 
+## React hook, picker and schedules
+
+### `useAppIcon()`
+
+```tsx
+const { current, pending, selected, available, supported, setIcon, reset } = useAppIcon();
+
+<Button title="Midnight" onPress={() => setIcon("midnight")} />;
+```
+
+`selected` moves at once when you call `setIcon` and moves back if the change fails (the error is in `error`). The hook re-reads the state when the app comes back to the foreground.
+
+### `<AppIconPicker />`
+
+```tsx
+<AppIconPicker
+  icons={[
+    { name: "sunset", label: "Sunset", preview: require("./assets/icons/sunset.png") },
+    { name: "midnight", label: "Midnight", preview: require("./assets/icons/midnight.png") },
+  ]}
+  defaultIcon={{ preview: require("./assets/icon.png") }}
+/>
+```
+
+A finished icon settings screen: grid or list, ring around the chosen icon, a note while an Android change waits, light and dark themes, translatable strings. Full props: [docs/picker.md](./docs/picker.md).
+
+### Scheduled icons
+
+```ts
+useIconSchedule([
+  { icon: "holiday", from: "12-20", to: "12-26" }, // every year
+  { icon: "launch", from: "2027-03-01", to: "2027-03-07" },
+]);
+```
+
+The first matching rule wins and `"MM-DD"` ranges can cross New Year. It runs on start and whenever the app returns to the foreground, and only calls `setAppIcon` when the icon should change. On iOS every change shows the system alert. Details: [docs/schedules.md](./docs/schedules.md).
+
 ## Platform behaviour
 
 | | iOS | Android |
@@ -291,6 +331,16 @@ How the Expo packages for alternate icons differ today (December 2026, from each
 | State API, events, typed errors | Yes | No | No |
 | Private iOS API | Only with `ios.allowSilent` | No | No |
 | Tests and CI | Yes | No | No |
+
+## Migrating
+
+Coming from another package? Step-by-step guides with config and API mapping:
+
+- [From 3.x of this package](./docs/migrate/from-3x.md)
+- [From expo-alternate-app-icons](./docs/migrate/from-expo-alternate-app-icons.md)
+- [From @mozzius/expo-dynamic-app-icon](./docs/migrate/from-mozzius-expo-dynamic-app-icon.md)
+- [From expo-dynamic-app-icon (outsung)](./docs/migrate/from-outsung-expo-dynamic-app-icon.md)
+- [From react-native-change-icon](./docs/migrate/from-react-native-change-icon.md)
 
 ## FAQ
 
