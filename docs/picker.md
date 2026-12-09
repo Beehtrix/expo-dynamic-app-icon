@@ -59,7 +59,7 @@ point the plugin at (React Native scales them down), or smaller copies to save s
 | `previewSize` | `number` | `64` grid, `44` list | Edge of each preview in points. |
 | `apply` | `"background" \| "nextLaunch" \| "now"` | `"background"` | Android timing, passed to `setAppIcon`. |
 | `colorScheme` | `"light" \| "dark"` | system | Force a palette. |
-| `theme` | `Partial<AppIconPickerTheme>` | | Override single colours: `text`, `mutedText`, `surface`, `border`, `accent`, `onAccent`, `accentText`, `accentSoft`, `placeholder`, `placeholderMark`. |
+| `theme` | `"light" \| "dark" \| Partial<AppIconPickerTheme>` | | `"light"`/`"dark"` forces a palette like `colorScheme`; an object overrides single colours: `text`, `mutedText`, `surface`, `border`, `accent`, `onAccent`, `accentText`, `accentSoft`, `placeholder`, `placeholderMark`. |
 | `strings` | `Partial<AppIconPickerStrings>` | English | `title`, `defaultLabel`, `pendingBackground`, `pendingNextLaunch`, `unsupported`. Use it to translate. |
 | `disabled` | `boolean` | `false` | |
 | `renderItem` | `(info) => ReactNode` | | Draw a tile yourself; return `undefined` for the built-in tile. `info` has `icon`, `selected`, `pending`, `disabled`, `onPress`, `theme`, `layout`. |

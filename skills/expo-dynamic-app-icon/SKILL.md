@@ -54,6 +54,13 @@ useIconSchedule(
 First match wins; ends inclusive; `"MM-DD"` repeats yearly and wraps over the new year;
 `"YYYY-MM-DD"` is one local day. Without `fallback` the icon stays after the season.
 
+## Migrate from 3.x or another package
+
+- `setAppIcon(name, true | false)` becomes `setAppIcon(name)` or `setAppIcon(name, { apply: "now" })`.
+- `if (result === false)` becomes `try { await setAppIcon(name) } catch (e) { if (isIconError(e, "UNKNOWN_ICON")) ... }`.
+- From expo-alternate-app-icons or @mozzius/expo-dynamic-app-icon: move each icon into this
+  plugin's config (same keys), remove the old plugin, `npx expo prebuild --clean`, rebuild.
+
 ## Rules
 
 - `setAppIcon(name | null, { apply: "background" | "nextLaunch" | "now" })`. Never the old boolean.
