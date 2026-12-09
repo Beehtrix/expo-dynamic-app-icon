@@ -4,12 +4,14 @@ const path = require('path');
 
 const config = getDefaultConfig(__dirname);
 
-// npm v7+ will install ../node_modules/react-native because of peerDependencies.
-// To prevent the incompatible react-native bewtween ./node_modules/react-native and ../node_modules/react-native,
-// excludes the one from the parent folder when bundling.
+// The library's own devDependencies (../node_modules) include other versions of
+// react, react-native and expo. Babel aliases the package to ../src, so block
+// those copies: a second expo-modules-core would hide the native module.
+const escape = (p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const parentModules = escape(path.resolve(__dirname, '..', 'node_modules'));
 config.resolver.blockList = [
   ...Array.from(config.resolver.blockList ?? []),
-  new RegExp(path.resolve('..', 'node_modules', 'react-native')),
+  new RegExp(`^${parentModules}/(react|react-native|react-dom|expo|expo-modules-core|@expo|@react-native)/.*`),
 ];
 
 config.resolver.nodeModulesPaths = [
