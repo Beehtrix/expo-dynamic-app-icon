@@ -9,8 +9,8 @@ module.exports = function (api) {
         {
           extensions: ['.tsx', '.ts', '.js', '.json'],
           alias: {
-            // For development, we want to alias the library to the source
-            'expo-dynamic-app-icon': path.join(__dirname, '..', 'src', 'index.ts'),
+            // Use the package source, so JS changes need no rebuild of build/
+            '@howincodes/expo-dynamic-app-icon': path.join(__dirname, '..', 'src', 'index.ts'),
           },
         },
       ],
