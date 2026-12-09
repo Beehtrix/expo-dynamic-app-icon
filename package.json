@@ -11,6 +11,8 @@
     "build",
     "plugin/build",
     "app.plugin.js",
+    "jest.d.ts",
+    "jest.js",
     "ios",
     "android/build.gradle",
     "android/src/main",
