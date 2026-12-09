@@ -303,7 +303,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 9,
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     borderRadius: 9,
   },
   segmentCompact: { paddingVertical: 5, paddingHorizontal: 9, borderRadius: 8 },
@@ -313,7 +313,7 @@ export const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
-  segmentText: { fontSize: 14, fontWeight: "600", letterSpacing: -0.1 },
+  segmentText: { fontSize: 13.5, fontWeight: "600", letterSpacing: -0.1 },
   segmentTextCompact: { fontSize: 12 },
   button: {
     borderRadius: radius.control,

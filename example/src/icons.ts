@@ -1,6 +1,7 @@
 import {
   type AppIconPickerIcon,
   getAvailableIcons,
+  humanizeIconName,
   type IconName,
 } from "@howincodes/expo-dynamic-app-icon";
 import { type ImageSourcePropType, Platform } from "react-native";
@@ -25,8 +26,8 @@ const PREVIEWS: Record<string, ImageSourcePropType> =
 const LABELS: Record<string, string> = {
   light: "Daylight",
   dark: "Midnight",
-  iosOnly: "iOS only",
-  androidOnly: "Android only",
+  iosOnly: "iOS",
+  androidOnly: "Android",
 };
 
 /** Names configured for this platform in example/app.json, used when the native module is missing. */
@@ -43,7 +44,7 @@ export function listIconNames(): IconName[] {
 
 export function iconLabel(name: string): string {
   if (name === "DEFAULT") return "Default";
-  return LABELS[name] ?? name;
+  return LABELS[name] ?? humanizeIconName(name);
 }
 
 export function iconPreview(name: string): ImageSourcePropType | undefined {
