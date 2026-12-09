@@ -20,13 +20,15 @@ Alternate app icons need native setup on both platforms: asset catalogs and buil
 ## Features
 
 - **One config, both platforms**: point each icon at a 1024×1024 PNG; the plugin generates every native file.
-- **iOS 18 dark and tinted variants** for each alternate icon.
-- **Android adaptive icons** from a foreground image and a background colour, or a single legacy image.
-- **Single-platform icons**: an icon can have only an `ios` or only an `android` entry.
-- **Typed icon names**: `IconName` becomes a union of your configured names after prebuild.
-- **Checked at prebuild**: invalid names, case clashes and missing images stop the build with a clear message.
-- **Keeps deep links and the app label** on Android: aliases copy `MainActivity`'s intent filters and label.
-- **Notification taps keep working** on Android with a built-in trampoline activity ([details](#android-notification-taps)).
+- **iOS 26 Liquid Glass**: use an Icon Composer `.icon` file as an alternate icon.
+- **iOS 18 dark and tinted variants** for each PNG alternate icon.
+- **Android adaptive and themed icons**: foreground, background colour or image, and a monochrome layer for Android 13+ themed icons.
+- **`MainActivity` is never disabled** on Android, so deep links, notification taps and `expo run:android` keep working.
+- **Changes survive process death**: a pending Android change is stored on disk and applied when the user leaves the app, at the next launch, or at once.
+- **State and events**: read what is active and what is pending, and listen for changes.
+- **Typed icon names and typed errors**: `setAppIcon("typo")` fails type checking; failures reject with an `IconError` code.
+- **Web, Expo Go and Jest**: favicon switching on web, a no-op with one warning in Expo Go, and a ready-made Jest mock.
+- **Checked at prebuild**, plus a CLI (`doctor`, `generate`) that checks images and makes every icon variant from one picture.
 - **Leaves extension targets alone**: widgets and notification extensions are not touched.
 
 ## Quick start
@@ -46,20 +48,23 @@ npx expo install @howincodes/expo-dynamic-app-icon
       [
         "@howincodes/expo-dynamic-app-icon",
         {
-          "sunset": {
-            "ios": "./assets/icons/sunset.png",
-            "android": {
-              "foregroundImage": "./assets/icons/sunset-foreground.png",
-              "backgroundColor": "#FF7A45"
-            }
-          },
-          "midnight": {
-            "ios": {
-              "light": "./assets/icons/midnight.png",
-              "dark": "./assets/icons/midnight-dark.png",
-              "tinted": "./assets/icons/midnight-tinted.png"
+          "icons": {
+            "sunset": {
+              "ios": "./assets/icons/sunset.png",
+              "android": {
+                "foregroundImage": "./assets/icons/sunset-foreground.png",
+                "backgroundColor": "#FF7A45",
+                "monochromeImage": "./assets/icons/sunset-mono.png"
+              }
             },
-            "android": "./assets/icons/midnight-legacy.png"
+            "midnight": {
+              "ios": {
+                "light": "./assets/icons/midnight.png",
+                "dark": "./assets/icons/midnight-dark.png",
+                "tinted": "./assets/icons/midnight-tinted.png"
+              },
+              "android": "./assets/icons/midnight-legacy.png"
+            }
           }
         }
       ]
@@ -76,14 +81,16 @@ npx expo run:ios   # or: npx expo run:android
 ```
 
 ```ts
-import { setAppIcon, getAppIcon } from "@howincodes/expo-dynamic-app-icon";
+import { setAppIcon, getIconState } from "@howincodes/expo-dynamic-app-icon";
 
 await setAppIcon("sunset"); // switch to an alternate icon
 await setAppIcon(null);     // back to the primary icon
-await getAppIcon();         // "sunset" or "DEFAULT"
+await getIconState();       // { current, pending, pendingApply, selected }
 ```
 
-The package contains native code, so it does not run in Expo Go. Use a [development build](https://docs.expo.dev/develop/development-builds/introduction/).
+Prebuild also writes `expo-dynamic-app-icon-env.d.ts` to your project with your icon names. Commit it.
+
+The package contains native code. In Expo Go every call is a no-op (with one warning) and `isSupported()` returns `false`; use a [development build](https://docs.expo.dev/develop/development-builds/introduction/) to switch icons. The CLI can make all the images for you: `npx expo-dynamic-app-icon generate ./art/sunset.png --name sunset --write` ([CLI docs](./docs/cli.md)).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/farisbasha/expo-dynamic-app-icon/main/.github/assets/how-it-works-dark.svg">
@@ -92,33 +99,51 @@ The package contains native code, so it does not run in Expo Go. Use a [developm
 
 ## Configuration
 
-Each key is an icon name; each value has an `ios` entry, an `android` entry, or both.
+The plugin options are `{ icons, ios?, android?, typesFile? }`. A plain object of icons (the 3.x form) still works.
+
+| Option | Default | Notes |
+| --- | --- | --- |
+| `icons` | (required) | Each key is an icon name; each value has an `ios` entry, an `android` entry, or both. |
+| `ios.allowSilent` | `false` | Compile in the private UIKit call that can change the icon without the system alert. See [the system alert](#ios-the-system-alert). |
+| `android.retiredIcons` | `[]` | Names of icons you removed or renamed. Keeps users who had them on a launcher entry. See [renaming icons](#android-renaming-or-removing-icons). |
+| `android.moveShortcuts` | `true` | Move dynamic and pinned shortcuts to the new launcher entry after a switch. |
+| `typesFile` | `"expo-dynamic-app-icon-env.d.ts"` | Where to write the icon-name types, relative to the project root. `false` turns it off. |
+
+Each icon entry:
 
 | Field | Type | Notes |
 | --- | --- | --- |
 | `ios` | `string` | Path to a 1024×1024 PNG. Flattened onto white (iOS icons cannot be transparent). |
-| `ios` | `{ light, dark?, tinted? }` | iOS 18 appearance variants. `dark` keeps its transparency. |
-| `android` | `string` | Legacy icon from one image, generated for every mipmap density, plus a round version. |
-| `android` | `{ foregroundImage, backgroundColor }` | Adaptive icon. `backgroundColor` is a hex colour: `#RGB`, `#RGBA`, `#RRGGBB` or `#AARRGGBB`. |
+| `ios` | `{ light, dark?, tinted? }` | iOS 18 appearance variants. `dark` and `tinted` keep their transparency. |
+| `ios` | `{ icon }` | An Icon Composer `.icon` folder (iOS 26 Liquid Glass). Needs Xcode 26.4 or newer; Xcode generates the flat fallbacks for older iOS. Each one adds about 1-3 MB to the app. |
+| `android` | `string` | Legacy icon from one image, generated for every density, plus a round version. |
+| `android` | `{ foregroundImage, backgroundColor?, backgroundImage?, monochromeImage?, label? }` | Adaptive icon. Give `backgroundColor` (`#RGB`, `#ARGB`, `#RRGGBB` or `#AARRGGBB`) or `backgroundImage`. `monochromeImage` is the themed-icon layer (Android 13+). `label` is the text under the launcher icon while this icon is active. |
 
 **Icon names** must start with a letter and contain only letters, digits and underscores (`sunset`, `dark_mode`, `Icon2`). Names that differ only by case (`Dark` and `dark`) are rejected, and `default` is reserved. Paths are relative to the project root.
 
-An icon with only an `ios` entry does not exist on Android (and the other way round). `setAppIcon` resolves `false` for it on that platform.
+An icon with only an `ios` entry does not exist on Android (and the other way round): `setAppIcon` rejects with `UNKNOWN_ICON` there, and `getAvailableIcons()` does not list it.
 
 ## API
 
-### `setAppIcon(name, isInBackground?)`
+### `setAppIcon(name, options?)`
 
 ```ts
-setAppIcon(name: IconName | null, isInBackground?: boolean): Promise<IconName | "DEFAULT" | false>
+setAppIcon(name: IconName | null, options?: { apply?: "background" | "nextLaunch" | "now" }): Promise<IconName | "DEFAULT">
 ```
 
-| Parameter | Default | Description |
-| --- | --- | --- |
-| `name` | (required) | An icon name from your config, or `null` for the primary icon. |
-| `isInBackground` | `true` | iOS: try to change the icon without the system alert ([see below](#ios-the-system-alert)). Android: wait 5 seconds after the app is paused before switching. |
+Switches to `name`, or to the primary icon for `null`. Resolves with the selected icon (`"DEFAULT"` for the primary icon), or rejects with an [`IconError`](#errors).
 
-Resolves with the icon name (or `"DEFAULT"` for `null`) on success, and with `false` on failure. The reason for a failure is logged with `console.warn`.
+`apply` only matters on Android. iOS and web always change the icon at once.
+
+| `apply` | Android behaviour |
+| --- | --- |
+| `"background"` (default) | Applied once the app has had no visible screen for 1.5 s (the user went home or to another app). |
+| `"nextLaunch"` | The new icon is enabled at the next cold start; the old one is removed when the user next leaves the app. |
+| `"now"` | Applied immediately. Some launchers close the app's task or move the home-screen icon when this happens. |
+
+The pending change is saved to disk, so it survives the process being killed. A new call replaces it; selecting the current icon cancels it.
+
+The 3.x form `setAppIcon(name, isInBackground)` still works and logs a one-time deprecation warning. The boolean now only chooses the alert-free iOS path in builds with `ios.allowSilent`.
 
 ### `getAppIcon()`
 
@@ -126,57 +151,127 @@ Resolves with the icon name (or `"DEFAULT"` for `null`) on success, and with `fa
 getAppIcon(): Promise<IconName | "DEFAULT">
 ```
 
-Returns the icon that is active right now, or `"DEFAULT"` for the primary icon. On Android this is the icon the launcher shows, so right after `setAppIcon` it still returns the old icon until the switch happens.
+The icon the launcher shows right now. On Android this stays the old icon until a pending change is applied.
+
+### `getIconState()`
+
+```ts
+getIconState(): Promise<{ current: AppIconName; pending: AppIconName | null; pendingApply: ApplyMode | null; selected: AppIconName }>
+```
+
+`selected` is `pending ?? current`: what the user chose. Use it to tick the choice in a picker.
+
+### `getAvailableIcons()` and `isSupported()`
+
+```ts
+getAvailableIcons(): IconName[]   // icons built into this app, for this platform
+isSupported(): boolean            // false in Expo Go, on Mac Catalyst, or without the native setup
+```
+
+Both are synchronous.
+
+### `addIconChangeListener(listener)`
+
+```ts
+const subscription = addIconChangeListener((event) => {
+  // event.type: "pending" (queued, replaced or cancelled) or "applied"
+  // plus current, pending, pendingApply, selected
+});
+subscription.remove();
+```
+
+### Errors
+
+`setAppIcon` rejects with an `IconError`. Check `error.code`, or use `isIconError(error, "UNKNOWN_ICON")`:
+
+| Code | Meaning |
+| --- | --- |
+| `UNKNOWN_ICON` | The name is not an icon on this platform. |
+| `NOT_SUPPORTED` | The device or OS cannot change the icon. |
+| `NOT_CONFIGURED` | The native project has no icon setup: run prebuild and rebuild. |
+| `INVALID_ARGUMENT` | For example an unknown `apply` value. |
+| `APP_NOT_ACTIVE` | iOS: the app was not in the foreground. |
+| `ICON_CHANGE_IN_PROGRESS` | iOS: an earlier change is still finishing. Retry in a moment. |
+| `IOS_FAILED`, `ANDROID_FAILED`, `WEB_FAILED` | The platform reported an error; the message has the details. |
 
 ### `IconName`
 
-A string union of your configured icon names, generated at prebuild. If generation is not possible (for example under Yarn Plug'n'Play) it falls back to `string` and prebuild prints a warning.
+A string union of your icon names. Prebuild writes it to `expo-dynamic-app-icon-env.d.ts` (module augmentation of `DynamicAppIconRegistry`). Keep that file inside your `tsconfig.json` includes; until it exists `IconName` is `string`.
+
+### Web
+
+```ts
+import { configureWebIcons, setAppIcon } from "@howincodes/expo-dynamic-app-icon";
+
+configureWebIcons({
+  sunset: { favicon: "/icons/sunset.png", appleTouchIcon: "/icons/sunset-180.png" },
+  midnight: "/icons/midnight.png",
+});
+await setAppIcon("sunset"); // swaps the page's favicon and apple-touch-icon, and remembers the choice
+```
+
+`configureWebIcons` does nothing on iOS and Android.
+
+### Jest
+
+```js
+jest.mock("@howincodes/expo-dynamic-app-icon", () => require("@howincodes/expo-dynamic-app-icon/jest"));
+```
+
+The mock is plain CommonJS, so it needs no `transformIgnorePatterns` entry. Every function is a `jest.fn`. Control it with `mockAppIconState`:
+
+```js
+import { mockAppIconState } from "@howincodes/expo-dynamic-app-icon/jest";
+
+mockAppIconState.reset({ available: ["sunset"], platform: "android" });
+// Android mode keeps changes pending until:
+mockAppIconState.applyPending();
+```
 
 ## Platform behaviour
 
 | | iOS | Android |
 | --- | --- | --- |
-| When the icon changes | Immediately, while the app is open | When the app goes to the background (after 5 s by default, or at once with `isInBackground: false`) |
-| What `setAppIcon` resolves with | The result of the change | Whether the change was queued |
-| System alert | Shown by iOS for the public API; see below | None |
-| How it works | `UIApplication.setAlternateIconName` | Enables an `activity-alias` for the icon and disables the others |
-| Unknown name | Resolves `false` | Resolves `false` |
+| When the icon changes | Immediately, while the app is open | Depends on `apply`; by default when the user leaves the app |
+| What `setAppIcon` resolves with | The icon, after iOS confirms the change | The icon, once the change is saved |
+| System alert | Shown by iOS; see below | None |
+| How it works | `UIApplication.setAlternateIconName` | Enables the icon's `activity-alias` launcher entry and disables the others |
 
 ### iOS: the system alert
 
-Apple's public API always shows an alert telling the user the icon changed. With `isInBackground: true` (the default) the package first tries a private UIKit method that has skipped the alert on some iOS versions. Treat this as best effort:
+Apple's public API always shows an alert telling the user the icon changed, and the promise settles only after the user dismisses it.
 
-- Users report the alert still appears on recent iOS 26 releases.
-- The method is private API. Apple can reject apps that use private API in review.
-- If UIKit does not provide the method, the public API is used and the alert is shown.
+Apps that need an alert-free change can set `ios.allowSilent: true`. That compiles in a private UIKit method that has skipped the alert on some iOS versions:
 
-Pass `isInBackground: false` to always use the public API.
+- Users report the alert still appears on iOS 26.1 and later.
+- It is private API. App Review guideline 2.5.1 allows public APIs only, so the app can be rejected.
+- If UIKit does not provide the method, the public API is used.
 
-### Android: what to expect
+Without the option, the private method is not in your binary at all.
 
-- The icon switches by changing which launcher entry is enabled. Some launchers move or remove the home-screen shortcut, or close the app's task, when that happens. This is why the switch waits until the app is in the background.
-- A pause also happens for permission dialogs, the camera, share sheets or browser sign-in. The 5-second delay avoids switching during those; with `isInBackground: false` the switch can happen in the middle of such a flow.
-- The pending change is kept in memory. If the app process is killed before it is applied, the change is lost.
-- A rotation or other configuration change does not apply the pending change.
+### Android: how switching works
 
-### Android: notification taps
+The launcher entry is an `activity-alias` per icon (`<package>.MainActivityDefault` for the primary icon, `<package>.MainActivity<Name>` for the others), all pointing at `MainActivity`. `MainActivity` itself is never disabled and keeps your deep-link intent filters.
 
-While an alternate icon is active, `MainActivity` is disabled and the launcher entry is an alias. Libraries that open the app through an explicit activity class (such as Notifee's `launchActivity`) then cannot open it. The package ships an always-enabled activity that forwards to whichever icon is active:
+- Switching the enabled alias can make some launchers move or remove the home-screen icon, or close the app's task. That is why the default waits until the user has left the app.
+- The 1.5 s wait starts when no screen of the app is visible. Opening the camera, a browser sign-in or another app counts as leaving; if a switch then would disturb your flow, use `apply: "nextLaunch"` around it.
+- A rotation or other configuration change never applies a pending change.
 
-```ts
-await notifee.displayNotification({
-  title: "Hello",
-  android: {
-    channelId: "default",
-    pressAction: {
-      id: "default",
-      launchActivity: "expo.modules.dynamicappicon.NotificationLauncherActivity",
-    },
-  },
-});
+**Upgrading from 3.x.** On the first launch after the update, `MainActivity` is re-enabled before the first screen if 3.x disabled it, and any duplicate launcher entry is removed the next time the user leaves the app. Users keep the icon they picked.
+
+### Android: renaming or removing icons
+
+Android keeps the enabled state of each alias by name. If you remove or rename an icon that some users have selected, their launcher entry would disappear with it. List the old names in `android.retiredIcons`: the plugin keeps a disabled-by-default alias for each, so those users keep a launcher entry, and on the next launch the app moves them to the primary icon (the old entry is removed when they next leave the app).
+
+```json
+{ "icons": { "sunrise": { "ios": "..." } }, "android": { "retiredIcons": ["sunset"] } }
 ```
 
-Extras and data are forwarded. The activity is merged into your manifest automatically and never appears in the launcher.
+### Android: shortcuts and notification taps
+
+- **Static shortcuts** (`android.app.shortcuts` meta-data) are copied to every alias.
+- **Dynamic and pinned shortcuts** that pointed at the old launcher entry are moved to the new one after a switch. Turn this off with `android.moveShortcuts: false` if you manage shortcuts yourself. Immutable (manifest) shortcuts cannot be moved.
+- **Notification taps**: libraries that open the app through an explicit activity (such as Notifee's `launchActivity: "default"`) work, because `MainActivity` stays enabled. The `expo.modules.dynamicappicon.NotificationLauncherActivity` trampoline from 3.x is still included for apps that use it.
 
 ## Comparison
 
@@ -186,11 +281,15 @@ How the Expo packages for alternate icons differ today (December 2026, from each
 | --- | --- | --- | --- |
 | iOS 18 dark / tinted variants | Yes | Yes | No |
 | Android adaptive icons | Yes | Yes | No |
-| Android monochrome (themed) layer | Not yet | Yes | No |
+| iOS 26 Liquid Glass (`.icon`) alternates | Yes | No | No |
+| Android monochrome (themed) layer | Yes | Yes | No |
 | Deep-link intent filters copied to aliases | Yes | Yes | No |
 | App label kept on aliases | Yes | No | No |
-| Explicit-activity notification taps | Yes, through the trampoline | Yes, `MainActivity` stays enabled | No |
-| `MainActivity` stays enabled | Not yet | Yes | No |
+| Explicit-activity notification taps | Yes | Yes | No |
+| `MainActivity` stays enabled | Yes | Yes | No |
+| Pending change survives process death | Yes | No | No |
+| State API, events, typed errors | Yes | No | No |
+| Private iOS API | Only with `ios.allowSilent` | No | Yes |
 | Tests and CI | Yes | No | No |
 
 ## FAQ
@@ -199,11 +298,13 @@ How the Expo packages for alternate icons differ today (December 2026, from each
 
 **Can I add icons with an over-the-air update?** No. OTA updates only change JavaScript and assets, not native resources.
 
-**Which Expo versions are supported?** The package requires Expo SDK 53 or newer. The example app in this repository uses SDK 53.
+**Which Expo versions are supported?** The package requires Expo SDK 53 or newer. The example app in this repository uses SDK 55. `.icon` alternates need Xcode 26.4 or newer.
 
 **Why does prebuild stop with an icon name error?** Icon names become part of Android component and resource names and iOS asset names. Rename the icon to letters, digits and underscores, starting with a letter.
 
-**Does it work on web?** No. On web, `setAppIcon` resolves `false` and `getAppIcon` resolves `"DEFAULT"`, with a warning.
+**Does it work on web?** Yes, for the favicon and apple-touch-icon: see [Web](#web).
+
+**I upgraded from 3.x. What do I change?** Run `npx expo prebuild --clean`, wrap `setAppIcon` in `try`/`catch`, and commit the generated types file. The [changelog](./CHANGELOG.md) has a full migration table.
 
 **`expo-doctor` asks me to install `expo-modules-core`.** It is provided by `expo` and is declared as an optional peer dependency. Update to the latest version of this package; if you added `expo-modules-core` to your own `package.json`, you can remove it.
 
@@ -211,8 +312,9 @@ How the Expo packages for alternate icons differ today (December 2026, from each
 
 ```sh
 npm ci
-npm run lint && npm run typecheck && npm test
-npm run build && npm run build:plugin
+npm run lint && npm run typecheck && npm test && npm run test:cli
+npm run build && npm run build:jest && npm run build:plugin && npm run build:cli
+npm run check:pack
 ```
 
 Bug reports and pull requests are welcome at [github.com/farisbasha/expo-dynamic-app-icon](https://github.com/farisbasha/expo-dynamic-app-icon/issues). See the [changelog](./CHANGELOG.md) for release notes.
