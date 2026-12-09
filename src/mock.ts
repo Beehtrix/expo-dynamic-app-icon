@@ -7,7 +7,10 @@
  * );
  * ```
  *
- * It behaves like iOS: changes apply at once and emit an `"applied"` event.
+ * By default it behaves like iOS: changes apply at once and emit an
+ * `"applied"` event. With `mockAppIconState.reset({ platform: "android" })`
+ * changes (except `apply: "now"`) stay pending until you call
+ * `mockAppIconState.applyPending()`, like an app going to the background.
  * Every function is a `jest.fn` (when Jest is present), so you can assert calls
  * or override results. Use `mockAppIconState` to set up and reset the state.
  */
@@ -15,6 +18,7 @@ import { IconError, isIconError } from "./errors";
 import { DEFAULT_ICON, normalizeSetAppIconArgs } from "./shared";
 import type {
   AppIconName,
+  ApplyMode,
   IconChangeEvent,
   IconChangeListener,
   IconChangeSubscription,
@@ -25,18 +29,26 @@ import type {
 } from "./types";
 
 export * from "./types";
+// TODO(feat/ui merge): add `export * from "./mockExtras";` here.
 export { IconError, isIconError };
 
 type MockState = {
   available: string[];
   current: string;
+  pending: string | null;
+  pendingApply: ApplyMode | null;
   supported: boolean;
+  /** `"android"` keeps changes pending; `"ios"` (default) applies them at once. */
+  platform: "ios" | "android";
 };
 
 const initial = (): MockState => ({
   available: [],
   current: DEFAULT_ICON,
+  pending: null,
+  pendingApply: null,
   supported: true,
+  platform: "ios",
 });
 
 let mock: MockState = initial();
@@ -52,7 +64,18 @@ function fn<T extends (...args: any[]) => any>(impl: T): T {
 
 function snapshot(): IconState {
   const current = mock.current as AppIconName;
-  return { current, pending: null, pendingApply: null, selected: current };
+  const pending = mock.pending as AppIconName | null;
+  return {
+    current,
+    pending,
+    pendingApply: pending ? mock.pendingApply : null,
+    selected: pending ?? current,
+  };
+}
+
+function emit(type: "pending" | "applied") {
+  const event: IconChangeEvent = { ...snapshot(), type };
+  for (const listener of [...listeners]) listener(event);
 }
 
 export const mockAppIconState = {
@@ -66,6 +89,14 @@ export const mockAppIconState = {
   },
   get(): Readonly<MockState> {
     return mock;
+  },
+  /** Android mode: apply the pending change, as if the user left the app. */
+  applyPending() {
+    if (mock.pending === null) return;
+    mock.current = mock.pending;
+    mock.pending = null;
+    mock.pendingApply = null;
+    emit("applied");
   },
 };
 
@@ -89,10 +120,24 @@ export const setAppIcon = fn(
     ) {
       throw new IconError("UNKNOWN_ICON", `No icon named "${target}" (mock).`);
     }
+    if (mock.platform === "android" && request.apply !== "now") {
+      const hadPending = mock.pending !== null;
+      if (target === mock.current) {
+        mock.pending = null;
+        mock.pendingApply = null;
+        if (hadPending) emit("pending");
+      } else {
+        mock.pending = target;
+        mock.pendingApply = request.apply;
+        emit("pending");
+      }
+      return target as AppIconName;
+    }
+    mock.pending = null;
+    mock.pendingApply = null;
     if (target !== mock.current) {
       mock.current = target;
-      const event: IconChangeEvent = { ...snapshot(), type: "applied" };
-      for (const listener of [...listeners]) listener(event);
+      emit("applied");
     }
     return mock.current as AppIconName;
   },

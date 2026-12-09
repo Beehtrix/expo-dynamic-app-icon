@@ -32,6 +32,7 @@ const mustInclude = [
   "build/index.d.ts",
   "build/types.d.ts",
   "build/mock.js",
+  "build/jest/mock.js",
   "jest.js",
   "jest.d.ts",
   "plugin/build/withDynamicIcon.js",
@@ -71,6 +72,27 @@ if (
   )
 ) {
   errors.push("build/types.d.ts must declare an empty DynamicAppIconRegistry");
+}
+
+// jest.js loads build/jest without Babel (the package is not in jest-expo's
+// transformIgnorePatterns allowlist): it must be plain CommonJS without JSX.
+const jestDir = path.join(root, "build", "jest");
+if (fs.existsSync(jestDir)) {
+  const walk = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      return entry.isDirectory() ? walk(full) : [full];
+    });
+  for (const file of walk(jestDir).filter((f) => f.endsWith(".js"))) {
+    const code = fs.readFileSync(file, "utf8");
+    const rel = path.relative(root, file);
+    if (/^\s*(import|export)\s/m.test(code)) {
+      errors.push(`${rel} must be CommonJS (found import/export)`);
+    }
+    if (/(return|=|\(|,)\s*<[A-Za-z]/.test(code)) {
+      errors.push(`${rel} must not contain JSX`);
+    }
+  }
 }
 
 if (errors.length) {

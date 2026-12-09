@@ -12,6 +12,7 @@ import type {
 } from "./types";
 
 export * from "./types";
+// TODO(feat/ui merge): add `export * from "./extras";` here.
 export { IconError, isIconError } from "./errors";
 
 const STORAGE_KEY = "expo-dynamic-app-icon:icon";

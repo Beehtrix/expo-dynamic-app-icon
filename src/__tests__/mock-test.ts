@@ -27,3 +27,22 @@ it("rejects unknown names and unsupported setups", async () => {
   expect(mock.isSupported()).toBe(false);
   await expect(mock.setAppIcon("red")).rejects.toBeInstanceOf(mock.IconError);
 });
+
+it("keeps Android changes pending until applyPending()", async () => {
+  mock.mockAppIconState.reset({ available: ["red"], platform: "android" });
+  const listener = jest.fn();
+  mock.addIconChangeListener(listener);
+  await expect(mock.setAppIcon("red")).resolves.toBe("red");
+  await expect(mock.getIconState()).resolves.toEqual({
+    current: "DEFAULT",
+    pending: "red",
+    pendingApply: "background",
+    selected: "red",
+  });
+  mock.mockAppIconState.applyPending();
+  await expect(mock.getAppIcon()).resolves.toBe("red");
+  expect(listener.mock.calls.map(([e]) => e.type)).toEqual([
+    "pending",
+    "applied",
+  ]);
+});

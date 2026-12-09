@@ -1,0 +1,20 @@
+// CommonJS + compiled JSX copy of the Jest mock (build/jest), so apps can
+// require it from Jest without adding this package to transformIgnorePatterns.
+{
+  "extends": "expo-module-scripts/tsconfig.base",
+  "compilerOptions": {
+    "outDir": "./build/jest",
+    "rootDir": "./src",
+    "module": "commonjs",
+    "moduleResolution": "node10",
+    "jsx": "react-jsx",
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "inlineSources": false,
+    "composite": false,
+    "incremental": false
+  },
+  "files": ["./src/mock.ts"],
+  "exclude": ["**/__mocks__/*", "**/__tests__/*"]
+}
