@@ -82,23 +82,63 @@ function entry(title: string, tone: Tone, detail?: string): LogEntry {
   return { id: nextId++, at: new Date(), title, detail, tone };
 }
 
+/** How long a deep link may wait for the app to become active (system prompts included). */
+const ACTIVE_DEADLINE_MS = 30000;
+/** Pause after "active" so UIKit has finished activating the scene before the icon call. */
+const SETTLE_MS = 300;
+
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 /**
- * Resolve once the app is active (or after a timeout). With `next`, wait for
- * the next change to active even if it is active now.
+ * Resolve `true` once the app is active, or `false` after the timeout.
+ *
+ * Listens for the change event and also polls: React Native drops
+ * repeated states, so an "active" that was never preceded by a visible
+ * "inactive" sends no event at all.
  */
-function waitUntilActive(next = false, timeoutMs = 4000): Promise<void> {
-  if (!next && AppState.currentState === "active") return Promise.resolve();
+function waitUntilActive(timeoutMs: number): Promise<boolean> {
+  if (AppState.currentState === "active") return Promise.resolve(true);
   return new Promise((resolve) => {
-    const done = () => {
+    let settled = false;
+    const finish = (active: boolean) => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
+      clearInterval(poll);
       subscription.remove();
-      resolve();
+      resolve(active);
     };
-    const timer = setTimeout(done, timeoutMs);
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    const poll = setInterval(() => {
+      if (AppState.currentState === "active") finish(true);
+    }, 250);
     const subscription = AppState.addEventListener("change", (status) => {
-      if (status === "active") done();
+      if (status === "active") finish(true);
     });
   });
+}
+
+/**
+ * Run a link once the app is active. iOS refuses icon changes while the app
+ * is inactive, which is the case right after the "Open in ...?" prompt and
+ * under any system alert. When iOS still says APP_NOT_ACTIVE, wait for the
+ * app to come back and retry once.
+ */
+async function runLinkWhenActive(url: string): Promise<LinkResult> {
+  const deadline = Date.now() + ACTIVE_DEADLINE_MS;
+  await waitUntilActive(ACTIVE_DEADLINE_MS);
+  await delay(SETTLE_MS);
+  const first = await runLink(url);
+  if (first.code !== "APP_NOT_ACTIVE") return first;
+  console.log(
+    `EDAI_RETRY ${JSON.stringify({ url, appState: AppState.currentState, ts: new Date().toISOString() })}`,
+  );
+  // JS may still report "active" for a moment after UIKit resigned it:
+  // give the state a beat to catch up before waiting on it.
+  await delay(SETTLE_MS);
+  await waitUntilActive(Math.max(0, deadline - Date.now()));
+  await delay(SETTLE_MS);
+  return runLink(url);
 }
 
 function push(list: LogEntry[], item: LogEntry): LogEntry[] {
@@ -154,13 +194,7 @@ export function ShowcaseProvider({ children }: { children: ReactNode }) {
       console.log(`EDAI_LINK ${JSON.stringify({ url, ts: new Date().toISOString() })}`);
       setLinkCount((n) => n + 1);
       setLinks((list) => push(list, entry("received", "neutral", url)));
-      // iOS refuses icon changes until the app is active (cold start).
-      await waitUntilActive();
-      let result = await runLink(url);
-      if (result.code === "APP_NOT_ACTIVE") {
-        await waitUntilActive(true);
-        result = await runLink(url);
-      }
+      const result = await runLinkWhenActive(url);
       printResult(result);
       setLastLink(result);
       setLinks((list) =>
