@@ -4,12 +4,12 @@
     "slug": "expo-dynamic-app-icon-example",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/icons/default/ios-light.png",
     "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#F3F5F9"
     },
     "updates": {
       "fallbackToCacheTimeout": 0
@@ -19,12 +19,18 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "expo.modules.dynamicappicon.example"
+      "bundleIdentifier": "expo.modules.dynamicappicon.example",
+      "icon": {
+        "light": "./assets/icons/default/ios-light.png",
+        "dark": "./assets/icons/default/ios-dark.png",
+        "tinted": "./assets/icons/default/ios-tinted.png"
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "foregroundImage": "./assets/icons/default/android-foreground.png",
+        "backgroundImage": "./assets/icons/default/android-background.png",
+        "monochromeImage": "./assets/icons/default/android-monochrome.png"
       },
       "package": "expo.modules.dynamicappicon.example"
     },
@@ -37,19 +43,28 @@
         {
           "icons": {
             "light": {
-              "ios": "./assets/ios_icon_light.png",
+              "ios": {
+                "light": "./assets/icons/light/ios-light.png",
+                "dark": "./assets/icons/light/ios-dark.png",
+                "tinted": "./assets/icons/light/ios-tinted.png"
+              },
               "android": {
-                "foregroundImage": "./assets/android_icon_default_light.png",
-                "backgroundColor": "#FFFFFF"
+                "foregroundImage": "./assets/icons/light/android-foreground.png",
+                "backgroundColor": "#E8950F",
+                "monochromeImage": "./assets/icons/light/android-monochrome.png"
               }
             },
             "dark": {
               "ios": {
-                "light": "./assets/ios_icon_dark.png",
-                "dark": "./assets/ios_icon_dark_dark.png",
-                "tinted": "./assets/ios_icon_dark_tinted.png"
+                "light": "./assets/icons/dark/ios-light.png",
+                "dark": "./assets/icons/dark/ios-dark.png",
+                "tinted": "./assets/icons/dark/ios-tinted.png"
               },
-              "android": "./assets/android_icon_default_dark.png"
+              "android": {
+                "foregroundImage": "./assets/icons/dark/android-foreground.png",
+                "backgroundColor": "#141B2D",
+                "monochromeImage": "./assets/icons/dark/android-monochrome.png"
+              }
             },
             "themed": {
               "ios": {
@@ -59,9 +74,22 @@
               },
               "android": {
                 "foregroundImage": "./assets/icons/themed/android-foreground.png",
-                "backgroundColor": "#FFFFFF",
+                "backgroundColor": "#FFF3DF",
                 "monochromeImage": "./assets/icons/themed/android-monochrome.png",
                 "label": "Themed"
+              }
+            },
+            "holiday": {
+              "ios": {
+                "light": "./assets/icons/holiday/ios-light.png",
+                "dark": "./assets/icons/holiday/ios-dark.png",
+                "tinted": "./assets/icons/holiday/ios-tinted.png"
+              },
+              "android": {
+                "foregroundImage": "./assets/icons/holiday/android-foreground.png",
+                "backgroundColor": "#9E2A2E",
+                "monochromeImage": "./assets/icons/holiday/android-monochrome.png",
+                "label": "Holiday Edition: Winter Lights 2026"
               }
             },
             "sun": {
@@ -69,13 +97,23 @@
                 "icon": "./assets/icons/sun.icon"
               }
             },
+            "moon": {
+              "ios": {
+                "icon": "./assets/icons/moon.icon"
+              }
+            },
             "iosOnly": {
-              "ios": "./assets/ios_icon_light.png"
+              "ios": {
+                "light": "./assets/icons/iosOnly/ios-light.png",
+                "dark": "./assets/icons/iosOnly/ios-dark.png",
+                "tinted": "./assets/icons/iosOnly/ios-tinted.png"
+              }
             },
             "androidOnly": {
               "android": {
-                "foregroundImage": "./assets/android_icon_default_dark.png",
-                "backgroundColor": "#1E1E1E"
+                "foregroundImage": "./assets/icons/androidOnly/android-foreground.png",
+                "backgroundColor": "#34405C",
+                "monochromeImage": "./assets/icons/androidOnly/android-monochrome.png"
               }
             }
           },

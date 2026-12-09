@@ -2,13 +2,13 @@
   "fill-specializations": [
     {
       "value": {
-        "solid": "srgb:1.00000,0.50000,0.00000,1.00000"
+        "automatic-gradient": "srgb:0.96863,0.56863,0.10196,1.00000"
       }
     },
     {
       "appearance": "dark",
       "value": {
-        "solid": "srgb:0.35000,0.12000,0.00000,1.00000"
+        "automatic-gradient": "srgb:0.34510,0.16863,0.03137,1.00000"
       }
     }
   ],
@@ -16,8 +16,8 @@
     {
       "layers": [
         {
-          "image-name": "sun.svg",
-          "name": "sun"
+          "image-name": "disc.svg",
+          "name": "disc"
         }
       ],
       "shadow": {
@@ -26,7 +26,23 @@
       },
       "translucency": {
         "enabled": true,
-        "value": 0.4
+        "value": 0.3
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "rays.svg",
+          "name": "rays"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.5
       }
     }
   ],
