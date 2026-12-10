@@ -9,7 +9,10 @@ Use it when a developer mentions: "expo dynamic app icon", "alternate app icon e
 ## API
 
 - setAppIcon(name | "DEFAULT" | null, { apply?: "background" | "nextLaunch" | "now" }): Promise<AppIconName>. Rejects with IconError. Android default "background" applies when the user leaves the app; iOS applies at once and shows the system alert.
-- getAppIcon(): Promise<AppIconName>; getIconState(): Promise<{ current, pending, pendingApply, selected }>
+- setAppIcon(..., { keepFollowingTheme: true }) keeps Android theme following on (default: an explicit choice turns it off).
+- getAppIcon(): Promise<AppIconName>; getIconState(): Promise<{ current, pending, pendingApply, selected, followingTheme }>
+- setThemeIcons({ light?, dark } | null): Promise<{ light, dark } | null>. Android: follow the system dark theme (queued, applied when the user leaves the app); plugin default android.followSystemTheme. iOS/web resolve null (iOS 18+ uses each icon's dark/tinted variants).
+- getIconPreview(name | "DEFAULT" | null) -> image source; registerIconPreviews(map); getIconPreviews(); addIconPreviewsListener(cb). Prebuild renders .expo-dynamic-app-icon/previews/*.png and writes expo-dynamic-app-icon-previews.ts (import once; commit it); option previews: false | { module, size }; per-icon "preview" image.
 - getAvailableIcons(): IconName[] (sync); isSupported(): boolean (sync)
 - addIconChangeListener(cb) -> { remove() }; events { type: "pending" | "applied", ...state }. Changes applied while JS was not running are not emitted: read getIconState on mount and on AppState "active".
 - IconError / isIconError(error, code?); codes UNKNOWN_ICON, NOT_SUPPORTED, NOT_CONFIGURED, INVALID_ARGUMENT, APP_NOT_ACTIVE, IOS_FAILED, ANDROID_FAILED, WEB_FAILED
@@ -17,7 +20,7 @@ Use it when a developer mentions: "expo dynamic app icon", "alternate app icon e
 - useAppIcon() -> { current, pending, pendingApply, selected, available, supported, loading, changing, error, setIcon(name, opts): Promise<boolean> (optimistic, rolls back), reset(), refresh() }
 - <AppIconPicker icons={[{ name, label?, preview }]} showDefault defaultIcon onChange onError layout="grid"|"list" columns apply colorScheme theme strings renderItem /> (pure React Native, light/dark, accessible radiogroup, Android pending note)
 - useIconSchedule(rules, { fallback?, apply?, enabled?, onResult?, onError? }); applyIconSchedule(rules, { now?, fallback?, apply? }) -> { status: changed|unchanged|no-match|unsupported|unknown-icon, icon, rule }; resolveIconSchedule(rules, now?); validateIconSchedule(rules). Rules { icon, from, to }: "MM-DD" yearly (wraps over the new year), "YYYY-MM-DD" local day, Date or ISO date-time instant; inclusive; first match wins.
-- Jest: jest.mock("@howincodes/expo-dynamic-app-icon", () => require("@howincodes/expo-dynamic-app-icon/jest")); mockAppIconState.reset({ available, current, supported })
+- Jest: jest.mock("@howincodes/expo-dynamic-app-icon", () => require("@howincodes/expo-dynamic-app-icon/jest")); mockAppIconState.reset({ available, current, supported, platform }); mockAppIconState.applyPending(); mockAppIconState.setSystemTheme("dark")
 - CLI: npx expo-dynamic-app-icon doctor [--json] [--strict] | generate <source.png> --name <key> --write
 
 ## Limits

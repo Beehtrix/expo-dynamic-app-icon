@@ -35,8 +35,13 @@ icon schedules), a CLI (`doctor`, `generate`) and a Jest mock.
 3. Run `npx expo-dynamic-app-icon doctor` and fix every error.
 4. `npx expo prebuild --clean`, then rebuild the native app (`npx expo run:ios` / `run:android` or
    an EAS build). A JS reload is not enough.
-5. Add UI: `<AppIconPicker icons={[{ name, label, preview: require(...) }]} />`. Previews are your
-   own bundled images (the same PNGs work).
+5. Add UI: `<AppIconPicker icons={[{ name, label, preview: getIconPreview(name) }]} />`. Prebuild
+   generates the previews and `expo-dynamic-app-icon-previews.ts`; import that module once (for
+   example at the top of `App.tsx`) and commit it with `.expo-dynamic-app-icon/previews/`.
+   Your own bundled images work too.
+6. Android dark-mode icon: `android: { followSystemTheme: { dark: "<icon>" } }` in the plugin options,
+   or `setThemeIcons({ light, dark })` / `setThemeIcons(null)` at runtime. Do not build this with
+   `Appearance` listeners and `setAppIcon`. On iOS give the icon `{ light, dark, tinted }` images instead.
 
 ## Rules for code you write
 - Import from `@howincodes/expo-dynamic-app-icon` only; never from `build/` or `src/`.

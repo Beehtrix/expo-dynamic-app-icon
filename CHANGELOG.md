@@ -40,10 +40,12 @@ All notable changes to `@howincodes/expo-dynamic-app-icon` are listed here.
 - **Liquid Glass alternates (iOS 26):** `ios: { icon: "./assets/sun.icon" }` uses an Icon Composer file. Xcode 26.4+ builds it and generates the flat fallbacks for older iOS.
 - **Android themed icons:** `monochromeImage` per icon (Android 13+, and auto-theming on Android 16 QPR2+), `backgroundImage` as an alternative to `backgroundColor`, density-specific layers, round icons and API 24-25 fallbacks.
 - **Per-icon Android `label`** shown under the launcher icon while that icon is active.
-- **Plugin options form** `{ icons, ios: { allowSilent }, android: { retiredIcons, moveShortcuts }, typesFile }`. The plain map of icons still works.
+- **Plugin options form** `{ icons, ios: { allowSilent }, android: { retiredIcons, moveShortcuts, followSystemTheme }, typesFile, previews }`. The plain map of icons still works.
 - **Shortcuts:** dynamic and pinned shortcuts are moved to the new launcher entry on a switch (opt out with `android.moveShortcuts: false`); static shortcuts are copied to every alias.
 - **Web:** `configureWebIcons()` plus `setAppIcon` switch the page's favicon and apple-touch-icon, and remember the choice.
 - **Jest mock:** `jest.mock("@howincodes/expo-dynamic-app-icon", () => require("@howincodes/expo-dynamic-app-icon/jest"))`.
+- **Android follows the system theme:** `android.followSystemTheme: { light?, dark }` in the plugin config, or `setThemeIcons({ light, dark } | null)` at runtime. The matching icon is queued on a theme change and applied when the user leaves the app. `setAppIcon` turns following off unless it passes `keepFollowingTheme: true`; `getIconState().followingTheme` shows the setting. iOS and web resolve `null` (iOS 18+ switches dark and tinted variants itself).
+- **Picker previews:** prebuild renders a PNG of every icon into `.expo-dynamic-app-icon/previews/` and writes `expo-dynamic-app-icon-previews.ts`, which registers them; `getIconPreview(name)` returns them. Per-icon `preview` image to override, `previews: false` to opt out. `doctor` reports missing or stale previews.
 - **CLI:** `doctor` and `generate` (see [docs/cli.md](./docs/cli.md)) understand all of the above.
 
 ### Fixes

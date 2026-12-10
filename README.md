@@ -31,6 +31,8 @@ Alternate app icons need native setup on both platforms: asset catalogs and buil
 - **Checked at prebuild**, plus a CLI (`doctor`, `generate`) that checks images and makes every icon variant from one picture.
 - **Ready-made UI**: a `useAppIcon()` hook and a drop-in `<AppIconPicker />` (light and dark, screen reader support, no extra dependencies).
 - **Scheduled icons**: switch to a holiday or event icon on set dates and back again, all on the device.
+- **Android follows the system theme**: a light and a dark icon, switched when the user turns dark mode on or off (iOS 18+ does this per icon by itself).
+- **Picker previews generated at prebuild**: a small PNG of every icon and a module that registers them, so a picker can show each icon with `getIconPreview(name)`.
 - **Built for AI coding agents**: ships `AGENTS.md`, `llms.txt` and a Claude Code skill so agents set it up correctly.
 - **Leaves extension targets alone**: widgets and notification extensions are not touched.
 
@@ -102,7 +104,7 @@ The package contains native code. In Expo Go every call is a no-op (with one war
 
 ## Configuration
 
-The plugin options are `{ icons, ios?, android?, typesFile? }`. A plain object of icons (the 3.x form) still works.
+The plugin options are `{ icons, ios?, android?, typesFile?, previews? }`. A plain object of icons (the 3.x form) still works.
 
 | Option | Default | Notes |
 | --- | --- | --- |
@@ -110,6 +112,8 @@ The plugin options are `{ icons, ios?, android?, typesFile? }`. A plain object o
 | `ios.allowSilent` | `false` | Compile in the private UIKit call that can change the icon without the system alert. See [the system alert](#ios-the-system-alert). |
 | `android.retiredIcons` | `[]` | Names of icons you removed or renamed. Keeps users who had them on a launcher entry. See [renaming icons](#android-renaming-or-removing-icons). |
 | `android.moveShortcuts` | `true` | Move dynamic and pinned shortcuts to the new launcher entry after a switch. |
+| `android.followSystemTheme` | none | `{ light?, dark }`: show `dark` while the system theme is dark and `light` (default: the primary icon) otherwise. Names are icons with an `android` entry, or `"DEFAULT"` / `null` for the primary icon. The app can change or stop it at runtime. See [following the system theme](#android-following-the-system-theme). |
+| `previews` | on | Render a picker preview of every icon at prebuild. `{ module?, size? }` sets the generated module's path (default `"expo-dynamic-app-icon-previews.ts"`) and the edge length in pixels (default `192`); `false` turns it off. See [picker previews](#picker-previews). |
 | `typesFile` | `"expo-dynamic-app-icon-env.d.ts"` | Where to write the icon-name types, relative to the project root. `false` turns it off. |
 
 Each icon entry:
@@ -120,6 +124,7 @@ Each icon entry:
 | `ios` | `{ light, dark?, tinted? }` | iOS 18 appearance variants. `dark` and `tinted` keep their transparency. |
 | `ios` | `{ icon }` | An Icon Composer `.icon` folder (iOS 26 Liquid Glass). Needs Xcode 26.4 or newer; Xcode generates the flat fallbacks for older iOS. Each one adds about 1-3 MB to the app. |
 | `android` | `string` | Legacy icon from one image, generated for every density, plus a round version. |
+| `preview` | `string` | Optional image for the generated picker preview, instead of one rendered from the icon art. Useful for `.icon` alternates when prebuild runs without Xcode 26 (for example on Linux). |
 | `android` | `{ foregroundImage, backgroundColor?, backgroundImage?, monochromeImage?, label? }` | Adaptive icon. Give `backgroundColor` (`#RGB`, `#ARGB`, `#RRGGBB` or `#AARRGGBB`) or `backgroundImage`. `monochromeImage` is the themed-icon layer (Android 13+). `label` is the text under the launcher icon while this icon is active. |
 
 **Icon names** must start with a letter and contain only letters, digits and underscores (`sunset`, `dark_mode`, `Icon2`). Names that differ only by case (`Dark` and `dark`) are rejected, and `default` is reserved. Paths are relative to the project root.
@@ -131,7 +136,10 @@ An icon with only an `ios` entry does not exist on Android (and the other way ro
 ### `setAppIcon(name, options?)`
 
 ```ts
-setAppIcon(name: IconName | null, options?: { apply?: "background" | "nextLaunch" | "now" }): Promise<IconName | "DEFAULT">
+setAppIcon(
+  name: IconName | null,
+  options?: { apply?: "background" | "nextLaunch" | "now"; keepFollowingTheme?: boolean },
+): Promise<IconName | "DEFAULT">
 ```
 
 Switches to `name`, or to the primary icon for `null`. Resolves with the selected icon (`"DEFAULT"` for the primary icon), or rejects with an [`IconError`](#errors).
@@ -146,6 +154,8 @@ Switches to `name`, or to the primary icon for `null`. Resolves with the selecte
 
 The pending change is saved to disk, so it survives the process being killed. A new call replaces it; selecting the current icon cancels it.
 
+On Android, a `setAppIcon` call turns [following the system theme](#android-following-the-system-theme) off, because the user picked an icon. Pass `keepFollowingTheme: true` to keep following: the chosen icon then stays until the next theme change.
+
 The 3.x form `setAppIcon(name, isInBackground)` still works and logs a one-time deprecation warning. The boolean now only chooses the alert-free iOS path in builds with `ios.allowSilent`.
 
 ### `getAppIcon()`
@@ -159,10 +169,37 @@ The icon the launcher shows right now. On Android this stays the old icon until 
 ### `getIconState()`
 
 ```ts
-getIconState(): Promise<{ current: AppIconName; pending: AppIconName | null; pendingApply: ApplyMode | null; selected: AppIconName }>
+getIconState(): Promise<{
+  current: AppIconName;
+  pending: AppIconName | null;
+  pendingApply: ApplyMode | null;
+  selected: AppIconName;
+  followingTheme: { light: AppIconName; dark: AppIconName } | null;
+}>
 ```
 
-`selected` is `pending ?? current`: what the user chose. Use it to tick the choice in a picker.
+`selected` is `pending ?? current`: what the user chose. Use it to tick the choice in a picker. `followingTheme` is set while the Android icon follows the system theme, and always `null` on iOS and web.
+
+### `setThemeIcons(icons)`
+
+```ts
+setThemeIcons(icons: { light?: IconName | "DEFAULT" | null; dark: IconName | "DEFAULT" | null } | null): Promise<{ light; dark } | null>
+```
+
+Android: follow the system theme with these icons (`light` defaults to the primary icon), or stop following with `null`. The setting is saved on the device and wins over the plugin's `android.followSystemTheme`. Resolves with what is followed afterwards. Unknown names reject with `UNKNOWN_ICON`, and the same icon for both themes with `INVALID_ARGUMENT`.
+
+On iOS and web it checks the argument, does nothing else and resolves `null` (with a one-time warning on iOS): iOS 18+ switches each icon's `dark` and `tinted` variants by itself, so give the icon `{ light, dark, tinted }` images instead. How it behaves on Android: [following the system theme](#android-following-the-system-theme).
+
+### `getIconPreview(name)` and `registerIconPreviews(map)`
+
+```ts
+getIconPreview(name: IconName | "DEFAULT" | null): ImageSourcePropType | undefined
+registerIconPreviews(map: Partial<Record<IconName | "DEFAULT", ImageSourcePropType>>): void
+getIconPreviews(): Partial<Record<IconName | "DEFAULT", ImageSourcePropType>>
+addIconPreviewsListener(listener): { remove(): void }
+```
+
+A registry of preview images for pickers. The [generated previews module](#picker-previews) fills it; `registerIconPreviews` adds or replaces entries (they are merged). `getIconPreview(null)` is the primary icon's preview. The listener runs after every registration, for UI that rendered before the module was imported.
 
 ### `getAvailableIcons()` and `isSupported()`
 
@@ -229,7 +266,11 @@ import { mockAppIconState } from "@howincodes/expo-dynamic-app-icon/jest";
 mockAppIconState.reset({ available: ["sunset"], platform: "android" });
 // Android mode keeps changes pending until:
 mockAppIconState.applyPending();
+// and follows the system theme after setThemeIcons(...):
+mockAppIconState.setSystemTheme("dark"); // queues the dark icon
 ```
+
+`registerIconPreviews` and `getIconPreview` work in the mock too; `mockAppIconState.reset()` keeps registered previews.
 
 ## React hook, picker and schedules
 
@@ -255,7 +296,26 @@ const { current, pending, selected, available, supported, setIcon, reset } = use
 />
 ```
 
+With [generated previews](#picker-previews) you can leave out `preview` and use `getIconPreview(name)`.
+
 A finished icon settings screen: grid or list, ring around the chosen icon, a note while an Android change waits, light and dark themes, translatable strings. Full props: [docs/picker.md](./docs/picker.md).
+
+### Picker previews
+
+Prebuild renders a small PNG of every icon (and the primary icon) into `.expo-dynamic-app-icon/previews/`, and writes `expo-dynamic-app-icon-previews.ts`, which `require`s them so Metro bundles them, and registers them. Import it once, for example at the top of `App.tsx`:
+
+```ts
+import "./expo-dynamic-app-icon-previews";
+import { getIconPreview } from "@howincodes/expo-dynamic-app-icon";
+
+<Image source={getIconPreview("sunset")} style={{ width: 60, height: 60, borderRadius: 14 }} />;
+```
+
+- **Commit** the module and the `.expo-dynamic-app-icon/previews` folder, so the import works before the first prebuild on a new machine and in CI. Prebuild only rewrites files whose source images changed.
+- What a preview shows: the iOS image (flattened onto white) when there is one, otherwise the Android adaptive icon (background and foreground, cropped to the visible 72 dp) or the Android image. When the Android art differs, Android gets its own preview (`<name>.android.png`), picked with `Platform.OS`. Previews are square; round or mask them in your UI.
+- Liquid Glass (`.icon`) alternates are rendered with Xcode 26's `ictool` on a Mac. Without it, the Android art is used, or the icon has no preview and prebuild warns; set the icon's `preview` image to choose one yourself.
+- `npx expo-dynamic-app-icon doctor` reports missing or out-of-date previews.
+- `"previews": false` turns it off. `"previews": { "module": "src/iconPreviews.ts", "size": 128 }` moves the module or changes the size.
 
 ### Scheduled icons
 
@@ -298,6 +358,24 @@ The launcher entry is an `activity-alias` per icon (`<package>.MainActivityDefau
 - A rotation or other configuration change never applies a pending change.
 
 **Upgrading from 3.x.** On the first launch after the update, `MainActivity` is re-enabled before the first screen if 3.x disabled it, and any duplicate launcher entry is removed the next time the user leaves the app. Users keep the icon they picked.
+
+### Android: following the system theme
+
+With `android.followSystemTheme` in the plugin config, or `setThemeIcons({ light, dark })` at runtime, the launcher icon follows the system dark theme:
+
+```ts
+await setThemeIcons({ light: "DEFAULT", dark: "midnight" }); // follow
+await setThemeIcons(null);                                    // stop
+```
+
+- **Timing:** like `apply: "background"`. A theme change while the app is open queues the matching icon (you get a `"pending"` event); it is applied once the user has left the app, never while it is on screen. Switching back before leaving cancels it.
+- **While the app is closed** nothing runs: Android cannot change another app's launcher entry, and the module does not register any background job. The theme change is picked up the next time the app starts or comes back to the foreground, and applied when the user leaves it. If the process is still alive in the background, Android usually delivers the theme change to it and the icon switches about 1.5 s later; a frozen or killed process catches up at its next start.
+- **Same launcher caveats as any switch:** the launcher entry is swapped, so some launchers briefly move the icon or close the app's task. The app is never killed (`DONT_KILL_APP`).
+- **Precedence:** the runtime setting (on or off) wins over the plugin default and is kept across launches. `setAppIcon` turns following off unless you pass `keepFollowingTheme: true`; then the chosen icon stays until the next theme change. Stopping with `null` leaves a change that following already queued; call `setAppIcon` to choose another icon.
+- The system theme is read from the system configuration, so an app that forces its own light or dark UI (`userInterfaceStyle`) still follows the system setting.
+- A followed icon that a later build no longer has turns following off.
+
+iOS needs none of this: give an icon `{ light, dark, tinted }` images (or a Liquid Glass `.icon`) and iOS 18+ switches the variant with the system appearance.
 
 ### Android: renaming or removing icons
 
