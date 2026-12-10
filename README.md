@@ -29,7 +29,7 @@ Alternate app icons need native setup on both platforms: asset catalogs and buil
 - **Typed icon names and typed errors**: `setAppIcon("typo")` fails type checking; failures reject with an `IconError` code.
 - **Web, Expo Go and Jest**: favicon switching on web, a no-op with one warning in Expo Go, and a ready-made Jest mock.
 - **Checked at prebuild**, plus a CLI (`doctor`, `generate`) that checks images and makes every icon variant from one picture.
-- **Ready-made UI**: a `useAppIcon()` hook and a drop-in `<AppIconPicker />` (light and dark, screen reader support, no extra dependencies).
+- **Ready-made UI**: a `useAppIcon()` hook, a headless `useAppIconPicker()` and a drop-in, fully customisable `<AppIconPicker />` (slots, parts, theme tokens, light and dark, screen reader support, no extra dependencies).
 - **Scheduled icons**: switch to a holiday or event icon on set dates and back again, all on the device.
 - **Built for AI coding agents**: ships `AGENTS.md`, `llms.txt` and a Claude Code skill so agents set it up correctly.
 - **Leaves extension targets alone**: widgets and notification extensions are not touched.
@@ -255,7 +255,19 @@ const { current, pending, selected, available, supported, setIcon, reset } = use
 />
 ```
 
-A finished icon settings screen: grid or list, ring around the chosen icon, a note while an Android change waits, light and dark themes, translatable strings. Full props: [docs/picker.md](./docs/picker.md).
+A finished icon settings screen: grid, list or carousel, ring around the chosen icon, a note while an Android change waits, light and dark themes, translatable strings. Make it yours with render slots (`renderItem`, `renderPreview`, `renderLabel`, `renderBadge`, `renderPendingNote`), `previewShape`, theme tokens (colours per scheme, radii, spacing, fonts), per-part `styles` and a `ScrollComponent` such as `FlatList`. For a layout of your own, compose `AppIconPicker.Root`, `.Item`, `.Preview`, `.Ring`, `.Badge`, `.Label` and `.PendingNote`.
+
+### `useAppIconPicker()`
+
+```tsx
+const { items, select, getGroupProps } = useAppIconPicker({
+  icons: ["sunset", "gold"],
+  meta: { gold: { premium: true } },
+  onBeforeChange: async (name, { meta }) => !meta?.premium || (await openPaywall()),
+});
+```
+
+The picker without UI: items with `selected`, `pending`, `disabled` and `meta`, `getItemProps()` for radio semantics, and `onBeforeChange` to cancel or confirm a change (paywalls, confirm dialogs). Locked icons are not a built-in feature; they are `meta` + `renderBadge` + `onBeforeChange`. Full options and recipes: [docs/picker.md](./docs/picker.md).
 
 ### Scheduled icons
 

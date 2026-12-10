@@ -36,7 +36,9 @@ import { AppIconPicker } from "@howincodes/expo-dynamic-app-icon";
 />
 ```
 
-Custom design: `const { selected, pending, available, supported, error, setIcon, reset } = useAppIcon();`
+Custom design: restyle the picker (`theme={{ accent, radii, fonts, light: {...}, dark: {...} }}`, `styles`, `renderBadge`/`renderLabel`/`renderPreview`/`renderItem`, `layout="horizontal"`, `previewShape`), compose `AppIconPicker.Root` + `.Item` + `.Preview` + `.Label`, or go headless: `const { items, getGroupProps } = useAppIconPicker({ icons })` and spread `item.getItemProps()` on your `Pressable`. Raw state: `const { selected, pending, available, supported, error, setIcon, reset } = useAppIcon();`
+
+Locked/premium icons are not a switch: `meta: { premium: true }` on the icon, a lock via `renderBadge`, and `onBeforeChange={async (name, { meta }) => !meta?.premium || isPro || (await openPaywall())}` (resolve `false` to cancel).
 (`setIcon` is optimistic, rolls back on failure, resolves `true`/`false`, never rejects).
 
 ## Seasonal icons
