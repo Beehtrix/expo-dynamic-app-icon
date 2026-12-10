@@ -8,4 +8,7 @@ module.exports = {
   rootDir: path.join(__dirname, ".."),
   roots: ["<rootDir>/src"],
   testRegex: "/src/__tests__/(index|mock|web)-test\\.ts$",
+  // Same snapshot layout as the React layer (jest.config.js), so its
+  // per-platform snapshot files are not reported as obsolete here.
+  snapshotResolver: "<rootDir>/scripts/jest/snapshotResolver.ios.js",
 };
