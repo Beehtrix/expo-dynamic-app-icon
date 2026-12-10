@@ -9,6 +9,7 @@ export * from "./extrasShared";
 const extras = createExtras(mock);
 
 export const useAppIcon = extras.useAppIcon;
+export const useAppIconPicker = extras.useAppIconPicker;
 export const AppIconPicker = extras.AppIconPicker;
 export const applyIconSchedule = extras.applyIconSchedule;
 export const useIconSchedule = extras.useIconSchedule;

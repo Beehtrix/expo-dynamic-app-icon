@@ -14,7 +14,8 @@ icon schedules), a CLI (`doctor`, `generate`) and a Jest mock.
 | The user says / asks | Do this |
 |---|---|
 | "Let users choose the app icon", "alternate icons", "dynamic app icon" in an Expo app | Set up the plugin (steps below), then `<AppIconPicker />` on a settings screen. |
-| Wants their own design for the icon screen | `useAppIcon()` instead of the picker. |
+| Wants their own design for the icon screen | Restyle `<AppIconPicker />` (`theme`, `styles`, `render*` slots, `previewShape`), compose `AppIconPicker.Root`/`.Item`/`.Preview`/`.Label`, or go headless with `useAppIconPicker()`. `useAppIcon()` for the raw state. |
+| Locked / premium / paid icons | Not a built-in feature: `meta: { premium: true }` + `renderBadge` (lock) + `onBeforeChange` that opens the paywall and resolves `true` after purchase. See docs/picker.md recipes. |
 | "Holiday / seasonal / event icon", "change the icon on a date" | `useIconSchedule(rules, { fallback: "DEFAULT" })` in the root component. Read "Schedules" below first. |
 | "Change the icon from the server / remotely / with a push" | Not possible without the app running. Ship the icons in the build; pick one in JS (for example from a remote config value) when the app is opened. |
 | "Add a new icon with an OTA update / EAS Update" | Not possible: icons are native resources. Add it to the plugin config, prebuild, ship a new build. |

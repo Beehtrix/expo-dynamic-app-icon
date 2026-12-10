@@ -77,7 +77,15 @@ it("changes the icon on press and calls onChange", async () => {
   fireEvent.press(screen.getByTestId("app-icon-picker-midnight_blue"));
   // Optimistic: the ring moves before the change resolves.
   expect(screen.getByTestId("app-icon-picker-midnight_blue")).toBeChecked();
-  await waitFor(() => expect(onChange).toHaveBeenCalledWith("midnight_blue"));
+  await waitFor(() =>
+    expect(onChange).toHaveBeenCalledWith(
+      "midnight_blue",
+      expect.objectContaining({
+        name: "midnight_blue",
+        label: "Midnight blue",
+      }),
+    ),
+  );
   expect(mock.setAppIcon).toHaveBeenCalledWith("midnight_blue", {
     apply: "nextLaunch",
   });

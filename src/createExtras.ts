@@ -1,5 +1,6 @@
 import type { DynamicAppIconApi } from "./api";
 import { createUseAppIcon } from "./hooks/useAppIcon";
+import { createUseAppIconPicker } from "./hooks/useAppIconPicker";
 import { createUseIconSchedule } from "./hooks/useIconSchedule";
 import { createApplyIconSchedule } from "./schedule";
 import { createAppIconPicker } from "./ui/AppIconPicker";
@@ -12,8 +13,17 @@ import { createAppIconPicker } from "./ui/AppIconPicker";
  */
 export function createExtras(api: DynamicAppIconApi) {
   const useAppIcon = createUseAppIcon(api);
+  // Second argument: package defaults, e.g. `{ preview: api.getIconPreview }`
+  // once plugin-generated previews exist.
+  const useAppIconPicker = createUseAppIconPicker(useAppIcon);
   const applyIconSchedule = createApplyIconSchedule(api);
   const useIconSchedule = createUseIconSchedule(applyIconSchedule);
-  const AppIconPicker = createAppIconPicker(useAppIcon);
-  return { useAppIcon, applyIconSchedule, useIconSchedule, AppIconPicker };
+  const AppIconPicker = createAppIconPicker(useAppIconPicker);
+  return {
+    useAppIcon,
+    useAppIconPicker,
+    applyIconSchedule,
+    useIconSchedule,
+    AppIconPicker,
+  };
 }
