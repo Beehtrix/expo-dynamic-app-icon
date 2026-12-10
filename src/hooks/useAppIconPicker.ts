@@ -391,7 +391,14 @@ export function createUseAppIconPicker(
         name,
         mode ? { apply: mode } : undefined,
       );
-      if (ok && mounted.current) latest.current.onChange?.(name, item);
+      if (ok && mounted.current) {
+        // Keep the promise from rejecting: a throwing `onChange` is the app's bug.
+        try {
+          latest.current.onChange?.(name, item);
+        } catch (error) {
+          console.error(error);
+        }
+      }
       return ok;
     }, []);
 

@@ -56,7 +56,7 @@ point the plugin at (React Native scales them down), or smaller copies to save s
 
 ### Props
 
-The picker takes every [`useAppIconPicker` option](#useappiconpickeroptions) (`icons`,
+The picker takes every [`useAppIconPicker` option](#options) (`icons`,
 `showDefault`, `defaultIcon`, `previews`, `meta`, `disabled`, `apply`, `onBeforeChange`,
 `onChange`, `onError`, `strings`, `testID`) plus these:
 
