@@ -1,10 +1,13 @@
 import {
+  DEFAULT_PREVIEWS_MODULE,
+  DEFAULT_PREVIEW_SIZE,
   DEFAULT_TYPES_FILE,
   isOptionsForm,
   looksLikeIconEntry,
   resolveIcons,
   resolveOptions,
   validateIcons,
+  validateFollowSystemTheme,
   validateRetiredIcons,
 } from "../icons";
 
@@ -93,6 +96,8 @@ describe(resolveOptions, () => {
       retiredIcons: [],
       moveShortcuts: true,
       typesFile: DEFAULT_TYPES_FILE,
+      followSystemTheme: null,
+      previews: { module: DEFAULT_PREVIEWS_MODULE, size: DEFAULT_PREVIEW_SIZE },
     });
   });
 
@@ -110,6 +115,8 @@ describe(resolveOptions, () => {
       retiredIcons: ["old"],
       moveShortcuts: false,
       typesFile: false,
+      followSystemTheme: null,
+      previews: { module: DEFAULT_PREVIEWS_MODULE, size: DEFAULT_PREVIEW_SIZE },
     });
   });
 
@@ -240,5 +247,103 @@ describe("iOS .icon entries", () => {
     expect(() =>
       validateIcons({ sun: { ios: { icon: "./sun.png" } } }),
     ).toThrow(/ending in ".icon"/);
+  });
+});
+
+describe("android.followSystemTheme", () => {
+  const icons = {
+    night: { android: { foregroundImage: png, backgroundColor: "#000" } },
+    day: { android: png },
+    iosOnly: { ios: png },
+  };
+  const resolve = (followSystemTheme: unknown) =>
+    resolveOptions({ icons, android: { followSystemTheme } as any })
+      .followSystemTheme;
+
+  it("normalises light to the primary icon by default", () => {
+    expect(resolve({ dark: "night" })).toEqual({
+      light: "DEFAULT",
+      dark: "night",
+    });
+    expect(resolve({ light: "day", dark: null })).toEqual({
+      light: "day",
+      dark: "DEFAULT",
+    });
+    expect(resolve({ light: "default", dark: "night" })).toEqual({
+      light: "DEFAULT",
+      dark: "night",
+    });
+    expect(resolve(undefined)).toBeNull();
+    expect(resolve(null)).toBeNull();
+  });
+
+  it("rejects bad shapes and a theme that never changes the icon", () => {
+    expect(() => resolve("night")).toThrow(/must be \{/);
+    expect(() => resolve({ light: "day" })).toThrow(/needs a "dark"/);
+    expect(() => resolve({ dark: "night", auto: true })).toThrow(
+      /Unknown key "auto"/,
+    );
+    expect(() => resolve({ dark: 3 })).toThrow(/followSystemTheme.dark/);
+    expect(() => resolve({ light: "night", dark: "night" })).toThrow(
+      /both themes/,
+    );
+    expect(() => resolve({ dark: "DEFAULT" })).toThrow(/both themes/);
+  });
+
+  it("rejects unknown android options", () => {
+    expect(() =>
+      resolveOptions({ icons, android: { followTheme: {} } as any }),
+    ).toThrow(/Unknown option "android.followTheme"/);
+  });
+
+  it("only allows DEFAULT and icons with an android entry", () => {
+    expect(() =>
+      validateFollowSystemTheme({ light: "day", dark: "night" }, icons),
+    ).not.toThrow();
+    expect(() =>
+      validateFollowSystemTheme({ light: "DEFAULT", dark: "iosOnly" }, icons),
+    ).toThrow(/has no "android" entry/);
+    expect(() =>
+      validateFollowSystemTheme({ light: "DEFAULT", dark: "typo" }, icons),
+    ).toThrow(/not an icon. Use "DEFAULT" or one of: night, day/);
+    expect(() => validateFollowSystemTheme(null, icons)).not.toThrow();
+  });
+});
+
+describe("previews option", () => {
+  const icons = { red: { ios: png } };
+  const resolve = (previews: unknown) =>
+    resolveOptions({ icons, previews } as any).previews;
+
+  it("is on by default and can be turned off or tuned", () => {
+    expect(resolve(undefined)).toEqual({
+      module: DEFAULT_PREVIEWS_MODULE,
+      size: DEFAULT_PREVIEW_SIZE,
+    });
+    expect(resolve(false)).toBe(false);
+    expect(resolve({ module: "src/icons/previews.js", size: 96 })).toEqual({
+      module: "src/icons/previews.js",
+      size: 96,
+    });
+  });
+
+  it("validates module paths and sizes", () => {
+    expect(() => resolve("yes")).toThrow(/must be false or/);
+    expect(() => resolve({ module: "previews.d.ts" })).toThrow(/module/);
+    expect(() => resolve({ module: "previews.json" })).toThrow(/module/);
+    expect(() => resolve({ module: "/abs/previews.ts" })).toThrow(/module/);
+    expect(() => resolve({ size: 20 })).toThrow(/size/);
+    expect(() => resolve({ size: 100.5 })).toThrow(/size/);
+    expect(() => resolve({ dir: "x" })).toThrow(/Unknown key "dir"/);
+  });
+
+  it("accepts a per-icon preview image", () => {
+    expect(looksLikeIconEntry({ ios: png, preview: png })).toBe(true);
+    expect(() =>
+      validateIcons({ red: { ios: png, preview: png } }),
+    ).not.toThrow();
+    expect(() => validateIcons({ red: { ios: png, preview: "" } })).toThrow(
+      /"preview" must be an image path/,
+    );
   });
 });

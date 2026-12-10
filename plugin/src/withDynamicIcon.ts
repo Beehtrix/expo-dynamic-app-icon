@@ -3,6 +3,7 @@ import { ConfigPlugin } from "./configPlugins";
 import {
   PluginProps,
   resolveOptions,
+  validateFollowSystemTheme,
   validateIcons,
   validateRetiredIcons,
 } from "./icons";
@@ -12,6 +13,7 @@ import {
   withIconInfoPlist,
   withIconXcodeProject,
 } from "./ios";
+import { withIconPreviews } from "./previews";
 import { writeIconNameTypes } from "./types";
 
 export type {
@@ -21,6 +23,8 @@ export type {
   IconSetProps,
   IosIconSet,
   PluginProps,
+  PreviewsOption,
+  ThemeIconsOption,
 } from "./icons";
 
 const withDynamicIcon: ConfigPlugin<PluginProps | void> = (config, props) => {
@@ -28,6 +32,7 @@ const withDynamicIcon: ConfigPlugin<PluginProps | void> = (config, props) => {
   const { icons } = options;
   validateIcons(icons);
   validateRetiredIcons(options.retiredIcons, icons);
+  validateFollowSystemTheme(options.followSystemTheme, icons);
 
   const projectRoot: string =
     (config as any)._internal?.projectRoot ?? process.cwd();
@@ -44,8 +49,14 @@ const withDynamicIcon: ConfigPlugin<PluginProps | void> = (config, props) => {
     icons,
     retiredIcons: options.retiredIcons,
     moveShortcuts: options.moveShortcuts,
+    followSystemTheme: options.followSystemTheme,
   });
   config = withIconAndroidImages(config, { icons });
+
+  // Picker previews (both platforms, written into the project)
+  if (options.previews) {
+    config = withIconPreviews(config, { icons, ...options.previews });
+  }
 
   return config;
 };
