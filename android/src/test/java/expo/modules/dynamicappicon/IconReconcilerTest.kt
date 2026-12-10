@@ -122,6 +122,82 @@ class IconReconcilerTest {
     assertTrue(r.isOn(store, MAIN))
   }
 
+  /**
+   * What [IconController] does on MY_PACKAGE_REPLACED with no activity visible:
+   * the startup plan, then its background change applied at once (enables
+   * first, then disables). Returns every change made.
+   */
+  private fun afterUpdate(store: FakeStore, stored: PendingChange?, rec: IconReconciler = r): List<ComponentChange> {
+    val plan = rec.planStartup(store, stored)
+    store.apply(plan.enableNow)
+    val pending = plan.pending ?: return plan.enableNow
+    assertEquals(ApplyMode.BACKGROUND, pending.mode)
+    val changes = rec.planApply(store, pending.target)
+    // Never a moment with zero launcher entries: every enable comes before any disable.
+    assertTrue(changes.dropWhile { it.on }.none { it.on })
+    store.apply(changes)
+    return plan.enableNow + changes
+  }
+
+  @Test
+  fun updateFrom3xWithAlternateIsRepairedWithoutOpeningTheApp() {
+    // State right after `adb install -r` of 4.x over 3.x with "dark" selected.
+    val store = FakeStore(manifest(), mutableMapOf(MAIN to Setting.DISABLED, DARK to Setting.ENABLED, LIGHT to Setting.DISABLED))
+    assertEquals(setOf(DEFAULT_ALIAS, DARK), enabled(store))
+    val changes = afterUpdate(store, null)
+    assertEquals(
+      listOf(
+        ComponentChange(MAIN, Setting.DEFAULT, true),
+        ComponentChange(DEFAULT_ALIAS, Setting.DISABLED, false),
+      ),
+      changes,
+    )
+    // Deep links resolve again and the launcher shows only the icon the user picked.
+    assertTrue(r.isOn(store, MAIN))
+    assertEquals(setOf(DARK), enabled(store))
+    assertEquals("dark", r.current(store))
+    assertTrue(r.isClean(store))
+    // Idempotent: a second broadcast (or the first launch) changes nothing.
+    assertTrue(afterUpdate(store, null).isEmpty())
+  }
+
+  @Test
+  fun updateFrom3xWithDefaultSelectedChangesNothing() {
+    val store = FakeStore(manifest(), mutableMapOf(MAIN to Setting.ENABLED, DARK to Setting.DISABLED, LIGHT to Setting.DISABLED))
+    assertTrue(afterUpdate(store, null).isEmpty())
+    assertEquals(setOf(DEFAULT_ALIAS), enabled(store))
+  }
+
+  @Test
+  fun updateBetween4xVersionsChangesNothing() {
+    val fresh = FakeStore(manifest())
+    assertTrue(afterUpdate(fresh, null).isEmpty())
+    assertTrue(fresh.settings.isEmpty())
+
+    val switched = FakeStore(manifest(), mutableMapOf(DARK to Setting.ENABLED, DEFAULT_ALIAS to Setting.DISABLED))
+    val before = switched.settings.toMap()
+    assertTrue(afterUpdate(switched, null).isEmpty())
+    assertEquals(before, switched.settings)
+  }
+
+  @Test
+  fun updateWithSelectedIconRemovedKeepsOneEntry() {
+    // 3.x had "dark" selected; the update dropped that icon without retiring it.
+    val noDark = IconConfig(MAIN, "$PKG.MainActivity", listOf("light"))
+    val rec = IconReconciler(noDark)
+    val store = FakeStore(manifest() - DARK, mutableMapOf(MAIN to Setting.DISABLED, DEFAULT_ALIAS to Setting.DISABLED))
+    afterUpdate(store, null, rec)
+    assertTrue(rec.isOn(store, MAIN))
+    assertEquals(setOf(DEFAULT_ALIAS), enabled(store, rec))
+  }
+
+  @Test
+  fun updateFinishesAWaitingBackgroundChange() {
+    val store = FakeStore(manifest())
+    afterUpdate(store, PendingChange("light", ApplyMode.BACKGROUND))
+    assertEquals(setOf(LIGHT), enabled(store))
+  }
+
   @Test
   fun upgradeFrom3xWithDefaultSelected() {
     // 3.x after switching back: MainActivity explicitly enabled, aliases disabled.

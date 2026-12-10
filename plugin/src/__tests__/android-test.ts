@@ -267,6 +267,53 @@ describe(setIconActivityAliases, () => {
   });
 });
 
+describe("library AndroidManifest.xml", () => {
+  // Merged into every app by Gradle, next to the aliases the plugin writes.
+  const LIBRARY_MANIFEST = path.join(
+    __dirname,
+    "..",
+    "..",
+    "..",
+    "android",
+    "src",
+    "main",
+    "AndroidManifest.xml",
+  );
+
+  async function libraryApplication(): Promise<any> {
+    const manifest =
+      await AndroidConfig.Manifest.readAndroidManifestAsync(LIBRARY_MANIFEST);
+    return (manifest.manifest as any).application[0];
+  }
+
+  it("declares a non-exported MY_PACKAGE_REPLACED receiver that repairs installs right after an update", async () => {
+    const receivers: any[] = (await libraryApplication()).receiver ?? [];
+    const receiver = receivers.find(
+      (r) =>
+        r.$["android:name"] ===
+        "expo.modules.dynamicappicon.PackageReplacedReceiver",
+    );
+    expect(receiver).toBeDefined();
+    expect(receiver.$["android:exported"]).toBe("false");
+    expect(receiver.$["android:enabled"]).toBe("true");
+    const actions = (receiver["intent-filter"] ?? []).flatMap((filter: any) =>
+      (filter.action ?? []).map((a: any) => a.$["android:name"]),
+    );
+    expect(actions).toEqual(["android.intent.action.MY_PACKAGE_REPLACED"]);
+  });
+
+  it("keeps the notification trampoline out of the launcher", async () => {
+    const activities: any[] = (await libraryApplication()).activity ?? [];
+    const trampoline = activities.find(
+      (a) =>
+        a.$["android:name"] ===
+        "expo.modules.dynamicappicon.NotificationLauncherActivity",
+    );
+    expect(trampoline).toBeDefined();
+    expect(trampoline["intent-filter"]).toBeUndefined();
+  });
+});
+
 describe("android resources", () => {
   let projectRoot: string;
   let resPath: string;

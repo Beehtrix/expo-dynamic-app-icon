@@ -385,7 +385,7 @@ The launcher entry is an `activity-alias` per icon (`<package>.MainActivityDefau
 - The 1.5 s wait starts when no screen of the app is visible. Opening the camera, a browser sign-in or another app counts as leaving; if a switch then would disturb your flow, use `apply: "nextLaunch"` around it.
 - A rotation or other configuration change never applies a pending change.
 
-**Upgrading from 3.x.** On the first launch after the update, `MainActivity` is re-enabled before the first screen if 3.x disabled it, and any duplicate launcher entry is removed the next time the user leaves the app. Users keep the icon they picked.
+**Upgrading from 3.x.** When the update installs, `MainActivity` is re-enabled if 3.x disabled it and any duplicate launcher entry is removed, without the user opening the app (a `MY_PACKAGE_REPLACED` receiver in the library manifest). Android does not send that broadcast to an app that was force-stopped; there the same repair runs on the first launch, and the duplicate is removed the next time the user leaves the app. Users keep the icon they picked.
 
 ### Android: following the system theme
 

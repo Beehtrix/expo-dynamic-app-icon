@@ -2,6 +2,12 @@
 
 All notable changes to `@howincodes/expo-dynamic-app-icon` are listed here.
 
+## 4.0.1 (2026-12-10)
+
+### Fixes
+
+- **Android: updating from 3.x with an alternate icon.** Until the app was opened once after the update, the launcher could show two icons and deep links failed. The repair now runs as soon as the update installs.
+
 ## 4.0.0 (2026-12-10)
 
 4.0 rebuilds the Android side so the real `MainActivity` is never disabled, keeps pending changes across process death, rejects with typed errors, and adds Liquid Glass `.icon` alternates, Android themed icons, a state API, events, web favicons and a Jest mock. Installs upgraded from 3.x are repaired on first launch.

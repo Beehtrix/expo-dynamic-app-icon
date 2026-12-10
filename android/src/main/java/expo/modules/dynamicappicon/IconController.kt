@@ -114,6 +114,27 @@ internal object IconController {
     reconcileThemeSafely(night = null)
   }
 
+  /**
+   * Called by [PackageReplacedReceiver] after an app update. [init] (normally
+   * already run by `Application.onCreate`) re-enables `MainActivity` and queues
+   * the startup reconcile; this queues, after it on the same thread, applying
+   * its background change right away when no activity is visible, so the
+   * launcher shows one entry without the user opening the app. [onDone] is
+   * always called, on the icon thread.
+   */
+  fun repairAfterUpdate(context: Context, onDone: () -> Unit) {
+    init(context)
+    executor.execute {
+      try {
+        if (startedActivities == 0) {
+          applyPendingSafely(onlyMode = ApplyMode.BACKGROUND)
+        }
+      } finally {
+        onDone()
+      }
+    }
+  }
+
   // ------------------------------------------------------------- lifecycle
 
   private val lifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {

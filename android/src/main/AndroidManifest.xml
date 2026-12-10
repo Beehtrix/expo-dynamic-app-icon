@@ -14,5 +14,18 @@
       android:noHistory="true"
       android:taskAffinity=""
       android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <!--
+      Runs the startup repair as soon as an update is installed, so installs upgraded from 3.x with
+      an alternate icon get MainActivity back (deep links) and one launcher entry without the user
+      opening the app first. MY_PACKAGE_REPLACED is sent only to the updated app itself.
+    -->
+    <receiver
+      android:name="expo.modules.dynamicappicon.PackageReplacedReceiver"
+      android:enabled="true"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
   </application>
 </manifest>
