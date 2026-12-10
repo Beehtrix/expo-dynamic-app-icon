@@ -27,7 +27,7 @@ class ExpoDynamicAppIconModule : Module() {
       sink = null
     }
 
-    AsyncFunction("setAppIcon") { name: String?, apply: String?, _: Boolean?, promise: Promise ->
+    AsyncFunction("setAppIcon") { name: String?, apply: String?, _: Boolean?, keepFollowingTheme: Boolean?, promise: Promise ->
       val mode = ApplyMode.fromJs(apply ?: "background")
       if (mode == null) {
         promise.reject("INVALID_ARGUMENT", "Unknown apply mode \"$apply\". Use \"background\", \"nextLaunch\" or \"now\".", null)
@@ -35,7 +35,21 @@ class ExpoDynamicAppIconModule : Module() {
       }
       val iconName = name?.takeIf { it.isNotEmpty() && it != DEFAULT_ICON }
       IconController.run(
-        { IconController.setIcon(iconName, mode) },
+        { IconController.setIcon(iconName, mode, keepFollowingTheme == true) },
+        { promise.resolve(it) },
+        { promise.reject(it.code, it.message, it.cause) },
+      )
+    }
+
+    AsyncFunction("setThemeIcons") { light: String?, dark: String?, promise: Promise ->
+      // Both null = stop following. A null or empty name is the primary icon.
+      val icons = if (light == null && dark == null) {
+        null
+      } else {
+        ThemeIcons(light?.takeIf { it.isNotEmpty() } ?: DEFAULT_ICON, dark?.takeIf { it.isNotEmpty() } ?: DEFAULT_ICON)
+      }
+      IconController.run(
+        { IconController.setThemeIcons(icons)?.let { mapOf("light" to it.light, "dark" to it.dark) } },
         { promise.resolve(it) },
         { promise.reject(it.code, it.message, it.cause) },
       )

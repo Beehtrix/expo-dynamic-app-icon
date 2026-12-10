@@ -141,6 +141,27 @@ describe(setIconActivityAliases, () => {
       [META_DATA.retired]: "old",
       [META_DATA.moveShortcuts]: "false",
     });
+  });
+
+  it("writes the followSystemTheme default as meta-data, and removes it when unset", async () => {
+    let manifest = setIconActivityAliases(await readManifest(), icons, {
+      packageName: PKG,
+      followSystemTheme: { light: "DEFAULT", dark: "blue" },
+    });
+    expect(metaOf(manifest)).toMatchObject({
+      [META_DATA.themeLight]: "DEFAULT",
+      [META_DATA.themeDark]: "blue",
+    });
+    manifest = setIconActivityAliases(manifest, icons, { packageName: PKG });
+    expect(metaOf(manifest)).not.toHaveProperty(META_DATA.themeLight);
+    expect(metaOf(manifest)).not.toHaveProperty(META_DATA.themeDark);
+  });
+
+  it("keeps retired aliases disabled", async () => {
+    const manifest = setIconActivityAliases(await readManifest(), icons, {
+      packageName: PKG,
+      retiredIcons: ["old"],
+    });
     const retired = aliasesOf(manifest).find(
       (a) => a.$["android:name"] === `${PKG}.MainActivityold`,
     );

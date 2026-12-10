@@ -8,7 +8,9 @@ import {
   getAppIcon,
   getAvailableIcons,
   isSupported,
+  getIconState,
   setAppIcon,
+  setThemeIcons,
 } from "../index.web";
 
 // The React layer (hooks, picker, schedules) has its own tests under the React Native preset (npm run test:ui).
@@ -85,4 +87,13 @@ it("re-applies the stored choice on the next load", async () => {
   configureWebIcons({ red: "/red.png" });
   await expect(getAppIcon()).resolves.toBe("red");
   expect(icon()).toBe("/red.png");
+});
+
+it("validates setThemeIcons and does nothing else (Android only)", async () => {
+  await expect(setThemeIcons({ dark: "red" as any })).resolves.toBeNull();
+  await expect(setThemeIcons(null)).resolves.toBeNull();
+  await expect(setThemeIcons({ light: 1 } as any)).rejects.toMatchObject({
+    code: "INVALID_ARGUMENT",
+  });
+  await expect(getIconState()).resolves.toMatchObject({ followingTheme: null });
 });

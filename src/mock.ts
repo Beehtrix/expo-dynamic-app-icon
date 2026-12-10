@@ -11,11 +11,19 @@
  * `"applied"` event. With `mockAppIconState.reset({ platform: "android" })`
  * changes (except `apply: "now"`) stay pending until you call
  * `mockAppIconState.applyPending()`, like an app going to the background.
+ * Android mode also follows the system theme like the native module:
+ * `setThemeIcons` turns it on, `mockAppIconState.setSystemTheme("dark")`
+ * flips the theme and queues that theme's icon.
  * Every function is a `jest.fn` (when Jest is present), so you can assert calls
  * or override results. Use `mockAppIconState` to set up and reset the state.
  */
 import { IconError, isIconError } from "./errors";
-import { DEFAULT_ICON, normalizeSetAppIconArgs } from "./shared";
+import * as previews from "./previews";
+import {
+  DEFAULT_ICON,
+  normalizeSetAppIconArgs,
+  normalizeThemeIconsArg,
+} from "./shared";
 import type {
   AppIconName,
   ApplyMode,
@@ -25,6 +33,8 @@ import type {
   IconName,
   IconState,
   SetAppIconOptions,
+  SetThemeIconsInput,
+  ThemeIcons,
   WebIconSource,
 } from "./types";
 
@@ -40,6 +50,10 @@ type MockState = {
   supported: boolean;
   /** `"android"` keeps changes pending; `"ios"` (default) applies them at once. */
   platform: "ios" | "android";
+  /** Android mode: the icons followed for the system theme, or `null`. */
+  followingTheme: ThemeIcons | null;
+  /** The system theme the mock pretends to have. Default: `"light"`. */
+  systemTheme: "light" | "dark";
 };
 
 const initial = (): MockState => ({
@@ -49,6 +63,8 @@ const initial = (): MockState => ({
   pendingApply: null,
   supported: true,
   platform: "ios",
+  followingTheme: null,
+  systemTheme: "light",
 });
 
 let mock: MockState = initial();
@@ -70,7 +86,27 @@ function snapshot(): IconState {
     pending,
     pendingApply: pending ? mock.pendingApply : null,
     selected: pending ?? current,
+    followingTheme:
+      mock.platform === "android" && mock.followingTheme
+        ? { ...mock.followingTheme }
+        : null,
   };
+}
+
+/** Queue the followed theme's icon (Android mode), like the native module does. */
+function followTheme() {
+  if (mock.platform !== "android" || !mock.followingTheme) return;
+  const target = mock.followingTheme[mock.systemTheme];
+  if (mock.pending === target) return;
+  if (target === mock.current) {
+    if (mock.pending === null) return;
+    mock.pending = null;
+    mock.pendingApply = null;
+  } else {
+    mock.pending = target;
+    mock.pendingApply = "background";
+  }
+  emit("pending");
 }
 
 function emit(type: "pending" | "applied") {
@@ -89,6 +125,15 @@ export const mockAppIconState = {
   },
   get(): Readonly<MockState> {
     return mock;
+  },
+  /**
+   * Change the system theme. In Android mode with theme following on, the
+   * theme's icon is queued (apply it with `applyPending()`).
+   */
+  setSystemTheme(theme: "light" | "dark") {
+    if (mock.systemTheme === theme) return;
+    mock.systemTheme = theme;
+    followTheme();
   },
   /** Android mode: apply the pending change, as if the user left the app. */
   applyPending() {
@@ -113,13 +158,8 @@ export const setAppIcon = fn(
       );
     }
     const target = request.name ?? DEFAULT_ICON;
-    if (
-      target !== DEFAULT_ICON &&
-      mock.available.length > 0 &&
-      !mock.available.includes(target)
-    ) {
-      throw new IconError("UNKNOWN_ICON", `No icon named "${target}" (mock).`);
-    }
+    assertKnown(target);
+    if (!request.keepFollowingTheme) mock.followingTheme = null;
     if (mock.platform === "android" && request.apply !== "now") {
       const hadPending = mock.pending !== null;
       if (target === mock.current) {
@@ -142,6 +182,45 @@ export const setAppIcon = fn(
     return mock.current as AppIconName;
   },
 );
+
+function assertKnown(target: string) {
+  if (
+    target !== DEFAULT_ICON &&
+    mock.available.length > 0 &&
+    !mock.available.includes(target)
+  ) {
+    throw new IconError("UNKNOWN_ICON", `No icon named "${target}" (mock).`);
+  }
+}
+
+/**
+ * Android mode: follow the system theme (see `mockAppIconState.setSystemTheme`).
+ * iOS mode: does nothing and resolves `null`, like the native module.
+ */
+export const setThemeIcons = fn(
+  async (icons: SetThemeIconsInput | null): Promise<ThemeIcons | null> => {
+    const normalized = normalizeThemeIconsArg(icons);
+    if (mock.platform !== "android") return null;
+    if (!mock.supported) {
+      throw new IconError(
+        "NOT_SUPPORTED",
+        "Alternate icons are not supported (mock).",
+      );
+    }
+    if (normalized) {
+      assertKnown(normalized.light);
+      assertKnown(normalized.dark);
+    }
+    mock.followingTheme = normalized;
+    followTheme();
+    return normalized ? { ...normalized } : null;
+  },
+);
+
+export const registerIconPreviews = fn(previews.registerIconPreviews);
+export const getIconPreview = fn(previews.getIconPreview);
+export const getIconPreviews = fn(previews.getIconPreviews);
+export const addIconPreviewsListener = fn(previews.addIconPreviewsListener);
 
 export const getAppIcon = fn(
   async (): Promise<AppIconName> => mock.current as AppIconName,

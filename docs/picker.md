@@ -38,6 +38,23 @@ export function IconSettings() {
 The previews are ordinary images that you bundle with the app. Use the same 1024×1024 PNGs you
 point the plugin at (React Native scales them down), or smaller copies to save space.
 
+Or let prebuild make them: it renders a small PNG of every icon into
+`.expo-dynamic-app-icon/previews/` and writes `expo-dynamic-app-icon-previews.ts`, which registers
+them. Import that module once and pass `getIconPreview(name)`:
+
+```tsx
+import "./expo-dynamic-app-icon-previews";
+import { AppIconPicker, getIconPreview } from "@howincodes/expo-dynamic-app-icon";
+
+<AppIconPicker
+  icons={[{ name: "sunset", label: "Sunset", preview: getIconPreview("sunset") }]}
+  defaultIcon={{ preview: getIconPreview("DEFAULT") }}
+/>;
+```
+
+Commit the module and the folder. Details, options and `previews: false`: the README's
+"Picker previews" section.
+
 ### What it does
 
 - Shows a tile for the primary icon first (`showDefault`, default `true`), then `icons` in order

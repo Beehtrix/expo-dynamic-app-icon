@@ -72,6 +72,11 @@ First match wins; ends inclusive; `"MM-DD"` repeats yearly and wraps over the ne
 - Android applies on leaving the app by default: show `getIconState().pending`. Events do not cover
   changes applied while JS was not running; read state on mount and on `AppState` `"active"`
   (`useAppIcon` does).
+- Picker previews: prebuild writes `expo-dynamic-app-icon-previews.ts`; import it once and use
+  `getIconPreview(name)`. Commit it with `.expo-dynamic-app-icon/previews/`.
+- Android dark-mode icon: `android.followSystemTheme` or `setThemeIcons({ light, dark } | null)`;
+  `setAppIcon` turns following off unless `{ keepFollowingTheme: true }`. iOS uses the icon's own
+  dark and tinted variants; `setThemeIcons` resolves `null` there.
 - Jest: `jest.mock("@howincodes/expo-dynamic-app-icon", () => require("@howincodes/expo-dynamic-app-icon/jest"))`.
 
 ## Be honest about limits

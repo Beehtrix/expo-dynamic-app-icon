@@ -49,6 +49,9 @@ without running any config plugins, and then finds this package's plugin options
 | Android | `backgroundColor` (or, on 4.0+, `backgroundImage`) is present; the colour is `#RGB`, `#ARGB`, `#RRGGBB` or `#AARRGGBB` | error |
 | Android | `label` is a non-empty string (ignored before 4.0) | error / info |
 | Android | A plain PNG is used instead of an adaptive icon | warning |
+| Android | `android.followSystemTheme` names `"DEFAULT"` or icons with an `android` entry, and two different icons | error |
+| Previews | After a prebuild, every icon has a generated picker preview, made from its current images, and the generated module lists it (skipped with `"previews": false` and in projects never prebuilt) | warning |
+| Previews | A per-icon `preview` image exists; a `.icon` alternate without one has no preview when prebuild ran without Xcode 26 | error / info |
 | Size | Estimated app-size cost of each alternate icon | info |
 
 The size estimate scales each source file by the pixels the plugin renders from it. For iOS

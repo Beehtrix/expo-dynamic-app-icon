@@ -1,5 +1,10 @@
 import { IconError } from "./errors";
-import { DEFAULT_ICON, normalizeSetAppIconArgs, warnOnce } from "./shared";
+import {
+  DEFAULT_ICON,
+  normalizeSetAppIconArgs,
+  normalizeThemeIconsArg,
+  warnOnce,
+} from "./shared";
 import type {
   AppIconName,
   IconChangeEvent,
@@ -8,12 +13,20 @@ import type {
   IconName,
   IconState,
   SetAppIconOptions,
+  SetThemeIconsInput,
+  ThemeIcons,
   WebIconSource,
 } from "./types";
 
 export * from "./types";
 export * from "./extras";
 export { IconError, isIconError } from "./errors";
+export {
+  addIconPreviewsListener,
+  getIconPreview,
+  getIconPreviews,
+  registerIconPreviews,
+} from "./previews";
 
 const STORAGE_KEY = "expo-dynamic-app-icon:icon";
 
@@ -121,7 +134,13 @@ function applyToDocument(name: string) {
 
 function state(): IconState {
   const name = current as AppIconName;
-  return { current: name, pending: null, pendingApply: null, selected: name };
+  return {
+    current: name,
+    pending: null,
+    pendingApply: null,
+    selected: name,
+    followingTheme: null,
+  };
 }
 
 function emit() {
@@ -199,6 +218,14 @@ export async function setAppIcon(
   applyToDocument(target);
   emit();
   return current as AppIconName;
+}
+
+/** Android only: on web the argument is validated and nothing else happens. Resolves `null`. */
+export async function setThemeIcons(
+  icons: SetThemeIconsInput | null,
+): Promise<ThemeIcons | null> {
+  normalizeThemeIconsArg(icons);
+  return null;
 }
 
 export async function getAppIcon(): Promise<AppIconName> {

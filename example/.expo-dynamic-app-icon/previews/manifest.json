@@ -1,0 +1,120 @@
+{
+  "version": 2,
+  "files": {
+    "DEFAULT.png": "d2918b3e0221855681c371923d901feeeac30dc5",
+    "DEFAULT.android.png": "aed2eb6a7e15c1cadb372881b176f86fec71b9ec",
+    "light.png": "d98ba623adb268dd6b97de5a5449834d91b1a6de",
+    "light.android.png": "5eaa9f12d2c5e936a45312cc14c117fab4604a36",
+    "dark.png": "339141e03e9f28de9c0fb5e1ea2e6efbfaa1e0ce",
+    "dark.android.png": "781d143521149f766da37892891298c6751e2b31",
+    "themed.png": "2ed1527f96934e69a7161cdd7f0c741f77485a63",
+    "themed.android.png": "cd0bdf10bae82b6b2fa64a40a1e08cd3ca121bf5",
+    "holiday.png": "aab7dd41526082885eb77597b5d6beae6f5e51e1",
+    "holiday.android.png": "c363adfff5285b6d38634f314099518b606b1b71",
+    "sun.png": "c9d7b145a810f4beb9bd4a8dc5ad6fa100ef5d19",
+    "moon.png": "14d130a638f15ece835cb4bfd336904dd060cf93",
+    "iosOnly.png": "94dd79456ae5d55c392623798434edaf296dca86",
+    "androidOnly.png": "64ccc08424144ceed9de2c5b7b792a838147751d"
+  },
+  "sources": {
+    "DEFAULT.png": {
+      "icon": "DEFAULT",
+      "inputs": [
+        "./assets/icons/default/ios-light.png"
+      ],
+      "sha1": "2ac2810dda498db358df563a09cc1245948991c6"
+    },
+    "DEFAULT.android.png": {
+      "icon": "DEFAULT",
+      "inputs": [
+        "./assets/icons/default/android-foreground.png",
+        "./assets/icons/default/android-background.png"
+      ],
+      "sha1": "68d805158bb62e2e6cff28170c33fe093afb5706"
+    },
+    "light.png": {
+      "icon": "light",
+      "inputs": [
+        "./assets/icons/light/ios-light.png"
+      ],
+      "sha1": "3d519facfa75eae9f2c2db36022f3978f6843a4c"
+    },
+    "light.android.png": {
+      "icon": "light",
+      "inputs": [
+        "./assets/icons/light/android-foreground.png"
+      ],
+      "sha1": "14570569863ff513a8bc2d1600eb5fef95d6a40a"
+    },
+    "dark.png": {
+      "icon": "dark",
+      "inputs": [
+        "./assets/icons/dark/ios-light.png"
+      ],
+      "sha1": "d6c03954c1c9b513b529fc575e8f3eee31e68552"
+    },
+    "dark.android.png": {
+      "icon": "dark",
+      "inputs": [
+        "./assets/icons/dark/android-foreground.png"
+      ],
+      "sha1": "5b3c86efef764af6e51d6e77eb2e142ed4746d54"
+    },
+    "themed.png": {
+      "icon": "themed",
+      "inputs": [
+        "./assets/icons/themed/ios-light.png"
+      ],
+      "sha1": "9b224213c52ed5f2d72fd37e2c1a6488e434c2f3"
+    },
+    "themed.android.png": {
+      "icon": "themed",
+      "inputs": [
+        "./assets/icons/themed/android-foreground.png"
+      ],
+      "sha1": "509238491bab225c0e50b761c3870c9b5c754ca9"
+    },
+    "holiday.png": {
+      "icon": "holiday",
+      "inputs": [
+        "./assets/icons/holiday/ios-light.png"
+      ],
+      "sha1": "ec0cbef140f52f5c238437daecdced0c74af1bd8"
+    },
+    "holiday.android.png": {
+      "icon": "holiday",
+      "inputs": [
+        "./assets/icons/holiday/android-foreground.png"
+      ],
+      "sha1": "878035150744824cefec7471b30063aa66dee5a7"
+    },
+    "sun.png": {
+      "icon": "sun",
+      "inputs": [
+        "./assets/icons/sun.icon"
+      ],
+      "sha1": "feb39c2121844f5df433a9915ae78886b580cdcf"
+    },
+    "moon.png": {
+      "icon": "moon",
+      "inputs": [
+        "./assets/icons/moon.icon"
+      ],
+      "sha1": "65e8cd9040a19653d390374c7f82c0a04025e05f"
+    },
+    "iosOnly.png": {
+      "icon": "iosOnly",
+      "inputs": [
+        "./assets/icons/iosOnly/ios-light.png"
+      ],
+      "sha1": "4760557e2d72bd01cebf4cd0cd68507d112e3349"
+    },
+    "androidOnly.png": {
+      "icon": "androidOnly",
+      "inputs": [
+        "./assets/icons/androidOnly/android-foreground.png"
+      ],
+      "sha1": "efc1aadbc4cb19dba6aad3bb8cac90aea766f453"
+    }
+  }
+}

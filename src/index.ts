@@ -5,8 +5,10 @@ import { toIconError } from "./errors";
 import {
   DEFAULT_ICON,
   normalizeSetAppIconArgs,
+  normalizeThemeIconsArg,
   toIconChangeEvent,
   toIconState,
+  toThemeIcons,
   defaultState,
   warnOnce,
 } from "./shared";
@@ -17,11 +19,19 @@ import type {
   IconName,
   IconState,
   SetAppIconOptions,
+  SetThemeIconsInput,
+  ThemeIcons,
   WebIconSource,
 } from "./types";
 
 export * from "./types";
 export { IconError, isIconError } from "./errors";
+export {
+  addIconPreviewsListener,
+  getIconPreview,
+  getIconPreviews,
+  registerIconPreviews,
+} from "./previews";
 export * from "./extras";
 
 function warnUnavailable() {
@@ -63,17 +73,63 @@ export async function setAppIcon(
     return DEFAULT_ICON;
   }
   try {
-    const result = await NativeModule.setAppIcon(
-      request.name,
-      request.apply,
-      request.silent,
-    );
+    // The iOS function takes three arguments; theme following is Android only.
+    const result = await (Platform.OS === "android"
+      ? NativeModule.setAppIcon(
+          request.name,
+          request.apply,
+          request.silent,
+          request.keepFollowingTheme,
+        )
+      : NativeModule.setAppIcon(request.name, request.apply, request.silent));
     return (result || DEFAULT_ICON) as AppIconName;
   } catch (error) {
     throw toIconError(
       error,
       Platform.OS === "ios" ? "IOS_FAILED" : "ANDROID_FAILED",
     );
+  }
+}
+
+/**
+ * Android: show `dark` while the system theme is dark and `light` otherwise,
+ * or stop following the theme with `null`. The setting is saved and wins
+ * over the plugin's `android.followSystemTheme` default.
+ *
+ * Like `apply: "background"`, the icon changes when the user leaves the app,
+ * never while it is in the foreground. While the app is fully closed nothing
+ * runs: a theme change is picked up the next time the app is opened, and
+ * applied when the user leaves it again. A later `setAppIcon` call turns
+ * following off unless it passes `keepFollowingTheme: true`.
+ *
+ * Resolves with what is followed afterwards (`null` when off). On iOS and web
+ * this does nothing and resolves `null`: iOS shows each icon's dark and
+ * tinted variants by itself.
+ */
+export async function setThemeIcons(
+  icons: SetThemeIconsInput | null,
+): Promise<ThemeIcons | null> {
+  const normalized = normalizeThemeIconsArg(icons);
+  if (!NativeModule) {
+    warnUnavailable();
+    return null;
+  }
+  if (Platform.OS !== "android" || !NativeModule.setThemeIcons) {
+    warnOnce(
+      "theme-icons-platform",
+      "setThemeIcons only works on Android. iOS switches each icon's dark and tinted variants by itself; give the icon { light, dark, tinted } images instead.",
+    );
+    return null;
+  }
+  try {
+    return toThemeIcons(
+      await NativeModule.setThemeIcons(
+        normalized?.light ?? null,
+        normalized?.dark ?? null,
+      ),
+    );
+  } catch (error) {
+    throw toIconError(error, "ANDROID_FAILED");
   }
 }
 

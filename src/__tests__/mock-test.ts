@@ -16,6 +16,7 @@ it("behaves like an immediate switch and records calls", async () => {
     pending: null,
     pendingApply: null,
     selected: "red",
+    followingTheme: null,
   });
   expect(listener).toHaveBeenCalledWith(
     expect.objectContaining({ type: "applied", current: "red" }),
@@ -42,6 +43,7 @@ it("keeps Android changes pending until applyPending()", async () => {
     pending: "red",
     pendingApply: "background",
     selected: "red",
+    followingTheme: null,
   });
   mock.mockAppIconState.applyPending();
   await expect(mock.getAppIcon()).resolves.toBe("red");
@@ -49,4 +51,54 @@ it("keeps Android changes pending until applyPending()", async () => {
     "pending",
     "applied",
   ]);
+});
+
+describe("theme following (Android mode)", () => {
+  beforeEach(() =>
+    mock.mockAppIconState.reset({ available: ["red"], platform: "android" }),
+  );
+
+  it("queues the theme's icon when the system theme flips", async () => {
+    await expect(mock.setThemeIcons({ dark: "red" })).resolves.toEqual({
+      light: "DEFAULT",
+      dark: "red",
+    });
+    await expect(mock.getIconState()).resolves.toMatchObject({
+      pending: null,
+      followingTheme: { light: "DEFAULT", dark: "red" },
+    });
+    mock.mockAppIconState.setSystemTheme("dark");
+    await expect(mock.getIconState()).resolves.toMatchObject({
+      pending: "red",
+      pendingApply: "background",
+    });
+    mock.mockAppIconState.applyPending();
+    await expect(mock.getAppIcon()).resolves.toBe("red");
+    mock.mockAppIconState.setSystemTheme("light");
+    await expect(mock.getIconState()).resolves.toMatchObject({
+      current: "red",
+      pending: "DEFAULT",
+    });
+  });
+
+  it("turns following off on setAppIcon unless keepFollowingTheme is set", async () => {
+    await mock.setThemeIcons({ dark: "red" });
+    await mock.setAppIcon("red", { keepFollowingTheme: true });
+    expect(mock.mockAppIconState.get().followingTheme).not.toBeNull();
+    await mock.setAppIcon("red");
+    expect(mock.mockAppIconState.get().followingTheme).toBeNull();
+  });
+
+  it("validates names and resolves null in iOS mode", async () => {
+    await expect(
+      mock.setThemeIcons({ dark: "blue" as any }),
+    ).rejects.toMatchObject({
+      code: "UNKNOWN_ICON",
+    });
+    mock.mockAppIconState.reset({ available: ["red"] });
+    await expect(mock.setThemeIcons({ dark: "red" })).resolves.toBeNull();
+    await expect(mock.getIconState()).resolves.toMatchObject({
+      followingTheme: null,
+    });
+  });
 });

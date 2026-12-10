@@ -53,8 +53,15 @@ internal object ManifestRegistry {
   const val KEY_ICONS = "expo.modules.dynamicappicon.ICONS"
   const val KEY_RETIRED = "expo.modules.dynamicappicon.RETIRED_ICONS"
   const val KEY_MOVE_SHORTCUTS = "expo.modules.dynamicappicon.MOVE_SHORTCUTS"
+  const val KEY_THEME_LIGHT = "expo.modules.dynamicappicon.THEME_LIGHT"
+  const val KEY_THEME_DARK = "expo.modules.dynamicappicon.THEME_DARK"
 
-  data class Registry(val config: IconConfig, val moveShortcuts: Boolean)
+  data class Registry(
+    val config: IconConfig,
+    val moveShortcuts: Boolean,
+    /** Plugin option `android.followSystemTheme`: followed until the app changes it at runtime. */
+    val themeDefault: ThemeIcons? = null,
+  )
 
   // Values are read with get()?.toString(): aapt turns values such as "true" into booleans.
 
@@ -85,11 +92,15 @@ internal object ManifestRegistry {
         ),
         moveShortcuts = // aapt stores "false" as a boolean, so compare the string form.
         meta.get(KEY_MOVE_SHORTCUTS)?.toString() != "false",
+        themeDefault = themeDefault(meta.get(KEY_THEME_LIGHT)?.toString(), meta.get(KEY_THEME_DARK)?.toString()),
       )
     }
   } catch (e: Exception) {
     null
   }
+
+  private fun themeDefault(light: String?, dark: String?): ThemeIcons? =
+    if (light.isNullOrEmpty() || dark.isNullOrEmpty()) null else ThemeIcons(light, dark)
 
   private fun split(value: String?) =
     value?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()

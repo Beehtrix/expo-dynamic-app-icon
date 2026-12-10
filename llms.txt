@@ -9,7 +9,10 @@ Use it when a developer mentions: "expo dynamic app icon", "alternate app icon e
 ## API
 
 - setAppIcon(name | "DEFAULT" | null, { apply?: "background" | "nextLaunch" | "now" }): Promise<AppIconName>. Rejects with IconError. Android default "background" applies when the user leaves the app; iOS applies at once and shows the system alert.
-- getAppIcon(): Promise<AppIconName>; getIconState(): Promise<{ current, pending, pendingApply, selected }>
+- setAppIcon(..., { keepFollowingTheme: true }) keeps Android theme following on (default: an explicit choice turns it off).
+- getAppIcon(): Promise<AppIconName>; getIconState(): Promise<{ current, pending, pendingApply, selected, followingTheme }>
+- setThemeIcons({ light?, dark } | null): Promise<{ light, dark } | null>. Android: follow the system dark theme (queued, applied when the user leaves the app); plugin default android.followSystemTheme. iOS/web resolve null (iOS 18+ uses each icon's dark/tinted variants).
+- getIconPreview(name | "DEFAULT" | null) -> image source; registerIconPreviews(map); getIconPreviews(); addIconPreviewsListener(cb). Prebuild renders .expo-dynamic-app-icon/previews/*.png and writes expo-dynamic-app-icon-previews.ts (import once; commit it); option previews: false | { module, size }; per-icon "preview" image.
 - getAvailableIcons(): IconName[] (sync); isSupported(): boolean (sync)
 - addIconChangeListener(cb) -> { remove() }; events { type: "pending" | "applied", ...state }. Changes applied while JS was not running are not emitted: read getIconState on mount and on AppState "active".
 - IconError / isIconError(error, code?); codes UNKNOWN_ICON, NOT_SUPPORTED, NOT_CONFIGURED, INVALID_ARGUMENT, APP_NOT_ACTIVE, IOS_FAILED, ANDROID_FAILED, WEB_FAILED
@@ -18,7 +21,7 @@ Use it when a developer mentions: "expo dynamic app icon", "alternate app icon e
 - useAppIconPicker({ icons?: (name | { name, label?, preview?, disabled?, meta? })[], showDefault, defaultIcon, previews (map | fn), meta (map | fn), disabled (bool | (name, meta) => bool), apply, onBeforeChange(name, { item, meta, previous }) => boolean | Promise<boolean> (false/throw cancels), onChange(name, item), onError, strings, testID }) -> { items: [{ name, label, preview, meta, selected, current, pending, confirming, disabled, select(), getItemProps() }], state, select(name): Promise<boolean>, reset(), getGroupProps(), getItemProps(item) } (headless; locked/premium icons = meta + onBeforeChange paywall)
 - <AppIconPicker {...useAppIconPicker options} layout="grid"|"list"|"horizontal" columns gap previewSize previewShape="squircle"|"rounded"|"circle"|"square"|number colorScheme theme={{ ...tokens, light: {...}, dark: {...} }} styles={{ container, content, cell, item, ring, preview, label, badge, note, radio, ... }} renderItem renderPreview renderLabel renderBadge renderPendingNote renderEmpty renderUnsupported ListHeaderComponent ListFooterComponent ScrollComponent={FlatList} itemProps /> (render slots: undefined = built-in, null = none). Parts: AppIconPicker.Root/.Provider/.Item/.Preview/.Ring/.Badge/.Label/.PendingNote/.Radio, useAppIconPickerContext(), useAppIconPickerItem()
 - useIconSchedule(rules, { fallback?, apply?, enabled?, onResult?, onError? }); applyIconSchedule(rules, { now?, fallback?, apply? }) -> { status: changed|unchanged|no-match|unsupported|unknown-icon, icon, rule }; resolveIconSchedule(rules, now?); validateIconSchedule(rules). Rules { icon, from, to }: "MM-DD" yearly (wraps over the new year), "YYYY-MM-DD" local day, Date or ISO date-time instant; inclusive; first match wins.
-- Jest: jest.mock("@howincodes/expo-dynamic-app-icon", () => require("@howincodes/expo-dynamic-app-icon/jest")); mockAppIconState.reset({ available, current, supported })
+- Jest: jest.mock("@howincodes/expo-dynamic-app-icon", () => require("@howincodes/expo-dynamic-app-icon/jest")); mockAppIconState.reset({ available, current, supported, platform }); mockAppIconState.applyPending(); mockAppIconState.setSystemTheme("dark")
 - CLI: npx expo-dynamic-app-icon doctor [--json] [--strict] | generate <source.png> --name <key> --write
 
 ## Limits

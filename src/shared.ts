@@ -5,6 +5,8 @@ import type {
   IconChangeEvent,
   IconState,
   SetAppIconOptions,
+  SetThemeIconsInput,
+  ThemeIcons,
 } from "./types";
 
 export const LOG_PREFIX = "[expo-dynamic-app-icon]";
@@ -35,6 +37,8 @@ export type NormalizedRequest = {
   apply: ApplyMode;
   /** iOS: allow the private alert-free path (only compiled in with `ios.allowSilent`). */
   silent: boolean;
+  /** Android: keep following the system theme after this change. */
+  keepFollowingTheme: boolean;
 };
 
 /**
@@ -64,7 +68,12 @@ export function normalizeSetAppIconArgs(
       "legacy-boolean",
       'setAppIcon(name, isInBackground) is deprecated. Pass an options object instead, for example setAppIcon(name, { apply: "background" }). The boolean no longer changes Android timing.',
     );
-    return { name: iconName, apply: "background", silent: options };
+    return {
+      name: iconName,
+      apply: "background",
+      silent: options,
+      keepFollowingTheme: false,
+    };
   }
 
   if (
@@ -84,7 +93,61 @@ export function normalizeSetAppIconArgs(
       `Unknown apply mode ${JSON.stringify(apply)}. Use "background", "nextLaunch" or "now".`,
     );
   }
-  return { name: iconName, apply, silent: true };
+  const keep = options?.keepFollowingTheme;
+  if (keep !== undefined && typeof keep !== "boolean") {
+    throw new IconError(
+      "INVALID_ARGUMENT",
+      `keepFollowingTheme must be true or false, received ${JSON.stringify(keep)}.`,
+    );
+  }
+  return { name: iconName, apply, silent: true, keepFollowingTheme: !!keep };
+}
+
+function themeIconName(value: unknown, key: string): AppIconName {
+  if (value === undefined || value === null || value === DEFAULT_ICON) {
+    return DEFAULT_ICON;
+  }
+  if (typeof value === "string" && value.length > 0) {
+    return value as AppIconName;
+  }
+  throw new IconError(
+    "INVALID_ARGUMENT",
+    `setThemeIcons: "${key}" must be an icon name, "DEFAULT" or null, received ${JSON.stringify(value)}.`,
+  );
+}
+
+/**
+ * Validate the argument of `setThemeIcons`: `null` (stop following) or
+ * `{ light?, dark }`. Missing or `null` names mean the primary icon.
+ */
+export function normalizeThemeIconsArg(input: unknown): ThemeIcons | null {
+  if (input === null) return null;
+  if (!input || typeof input !== "object" || !("dark" in input)) {
+    throw new IconError(
+      "INVALID_ARGUMENT",
+      `setThemeIcons expects { light?, dark } or null, received ${JSON.stringify(input)}.`,
+    );
+  }
+  const { light, dark } = input as SetThemeIconsInput;
+  const icons = {
+    light: themeIconName(light, "light"),
+    dark: themeIconName(dark, "dark"),
+  };
+  if (icons.light === icons.dark) {
+    throw new IconError(
+      "INVALID_ARGUMENT",
+      `setThemeIcons: "light" and "dark" are both "${icons.light}", so the icon would never change. Use null to stop following the theme.`,
+    );
+  }
+  return icons;
+}
+
+/** Coerce a native `{ light, dark }` map (or anything else) into `ThemeIcons | null`. */
+export function toThemeIcons(raw: unknown): ThemeIcons | null {
+  if (!raw || typeof raw !== "object") return null;
+  const { light, dark } = raw as { light?: unknown; dark?: unknown };
+  if (typeof light !== "string" || typeof dark !== "string") return null;
+  return { light: light as AppIconName, dark: dark as AppIconName };
 }
 
 export function defaultState(): IconState {
@@ -93,6 +156,7 @@ export function defaultState(): IconState {
     pending: null,
     pendingApply: null,
     selected: DEFAULT_ICON,
+    followingTheme: null,
   };
 }
 
@@ -103,6 +167,7 @@ type RawState =
       pending?: string | null;
       pendingApply?: ApplyMode | null;
       selected?: string | null;
+      followingTheme?: unknown;
       type?: string;
     }
   | null
@@ -117,6 +182,7 @@ export function toIconState(raw: RawState): IconState {
     pending,
     pendingApply,
     selected: (raw?.selected || pending || current) as AppIconName,
+    followingTheme: toThemeIcons(raw?.followingTheme),
   };
 }
 

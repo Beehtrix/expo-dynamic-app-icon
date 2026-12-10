@@ -29,6 +29,7 @@ import {
   PACKAGE_NAME,
   validateKey,
 } from '../rules';
+import { checkFollowSystemTheme, checkPreviews } from '../previews';
 import { formatBytes, Painter, plural, symbols } from '../ui';
 
 export type Level = 'error' | 'warning' | 'info';
@@ -221,6 +222,9 @@ export function runDoctor({ projectRoot }: DoctorOptions): DoctorReport {
       add({ level: 'error', code: 'option-invalid', key: null, platform: 'android', message: '"android" options must be an object.' });
     }
     iconMap = options.icons as Record<string, IconEntry>;
+    if (android?.followSystemTheme !== undefined && supports(version, 'v4Options')) {
+      checkFollowSystemTheme(android.followSystemTheme, iconMap).forEach(add);
+    }
   }
   const keys = Object.keys(iconMap);
   if (keys.length === 0) {
@@ -274,7 +278,23 @@ export function runDoctor({ projectRoot }: DoctorOptions): DoctorReport {
     for (const p of validateKey(key, { legacyAndroid })) {
       add({ ...p, key, platform: 'config' });
     }
-    for (const extra of Object.keys(icon).filter((k) => k !== 'ios' && k !== 'android')) {
+    if (icon.preview !== undefined && !preMonochromePluginFor(version)) {
+      if (typeof icon.preview !== 'string' || !icon.preview) {
+        add({ level: 'error', code: 'image-path-invalid', key, platform: 'config', message: '"preview" must be an image path.' });
+      } else if (!fs.existsSync(path.resolve(projectRoot, icon.preview))) {
+        add({
+          level: 'error',
+          code: 'image-missing',
+          key,
+          platform: 'config',
+          file: icon.preview,
+          message: `Preview image not found: ${icon.preview}`,
+          hint: `Resolved to ${path.resolve(projectRoot, icon.preview)}`,
+        });
+      }
+    }
+    const knownIconKeys = preMonochromePluginFor(version) ? ['ios', 'android'] : ['ios', 'android', 'preview'];
+    for (const extra of Object.keys(icon).filter((k) => !knownIconKeys.includes(k))) {
       add({
         level: 'warning',
         code: 'unknown-option',
@@ -619,6 +639,16 @@ export function runDoctor({ projectRoot }: DoctorOptions): DoctorReport {
     iconReport.sizeEstimate.total = iconReport.sizeEstimate.ios + iconReport.sizeEstimate.android;
   }
 
+  if (supports(version, 'v4Options')) {
+    checkPreviews({
+      projectRoot,
+      exp: loaded.exp,
+      options: options as Record<string, any>,
+      iconMap,
+      optionsForm: isOptionsForm(options),
+    }).forEach(add);
+  }
+
   // Attach the worst status to each image row.
   const rank: Record<Level | 'ok', number> = { ok: 0, info: 1, warning: 2, error: 3 };
   for (const icon of icons) {
@@ -637,6 +667,10 @@ export function runDoctor({ projectRoot }: DoctorOptions): DoctorReport {
     }
   }
   return finish(report);
+}
+
+function preMonochromePluginFor(version: string | null) {
+  return !supports(version, 'v4Options');
 }
 
 function finish(report: DoctorReport): DoctorReport {

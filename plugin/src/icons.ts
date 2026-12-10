@@ -31,6 +31,12 @@ export type AndroidIconSet = string | AndroidAdaptiveIconConfig;
 export type IconSetProps = {
   ios?: IosIconSet;
   android?: AndroidIconSet;
+  /**
+   * Image for the generated picker preview, instead of one rendered from the
+   * icon art. Needed for `.icon` alternates when Xcode's `ictool` is not
+   * available at prebuild (for example on Linux).
+   */
+  preview?: string;
 };
 
 export type IconSet = Record<string, IconSetProps>;
@@ -55,12 +61,45 @@ export type DynamicAppIconOptions = {
     retiredIcons?: string[];
     /** Move dynamic and pinned shortcuts to the new launcher entry on a switch. Default: `true`. */
     moveShortcuts?: boolean;
+    /**
+     * Follow the system dark theme: the launcher shows `dark` while the
+     * system theme is dark and `light` (default: the primary icon) otherwise.
+     * Names are icons with an `android` entry, or `"DEFAULT"`. The change is
+     * applied when the user leaves the app, like `apply: "background"`. Apps
+     * can turn it off or change it at runtime with `setThemeIcons`.
+     */
+    followSystemTheme?: ThemeIconsOption;
   };
+  /**
+   * Generate a small PNG preview of every icon (and the primary icon) at
+   * prebuild, plus a module that registers them for the picker. `false`
+   * turns it off. Default: on, module `"expo-dynamic-app-icon-previews.ts"`,
+   * 192 px.
+   */
+  previews?: false | PreviewsOption;
   /**
    * Where to write the generated `IconName` types, relative to the project
    * root, or `false` to skip. Default: `"expo-dynamic-app-icon-env.d.ts"`.
    */
   typesFile?: string | false;
+};
+
+export type ThemeIconsOption = {
+  /** Icon while the system theme is light. `"DEFAULT"` or `null` = the primary icon (default). */
+  light?: string | null;
+  /** Icon while the system theme is dark. `"DEFAULT"` or `null` = the primary icon. */
+  dark: string | null;
+};
+
+export type PreviewsOption = {
+  /**
+   * Path of the generated module, relative to the project root, ending in
+   * `.ts`, `.tsx`, `.js` or `.jsx`. Default:
+   * `"expo-dynamic-app-icon-previews.ts"`.
+   */
+  module?: string;
+  /** Edge length of each preview in pixels (48-1024). Default: `192`. */
+  size?: number;
 };
 
 /** Everything the plugin accepts: the 4.0 form or a plain map of icons. */
@@ -72,10 +111,24 @@ export type ResolvedOptions = {
   retiredIcons: string[];
   moveShortcuts: boolean;
   typesFile: string | false;
+  /** `android.followSystemTheme` with names normalised (`"DEFAULT"` for the primary icon). */
+  followSystemTheme: { light: string; dark: string } | null;
+  previews: false | { module: string; size: number };
 };
 
 export const DEFAULT_TYPES_FILE = "expo-dynamic-app-icon-env.d.ts";
-const OPTION_KEYS = ["icons", "ios", "android", "typesFile"];
+export const DEFAULT_PREVIEWS_MODULE = "expo-dynamic-app-icon-previews.ts";
+export const DEFAULT_PREVIEW_SIZE = 192;
+const DEFAULT_PREVIEWS = {
+  module: DEFAULT_PREVIEWS_MODULE,
+  size: DEFAULT_PREVIEW_SIZE,
+};
+const OPTION_KEYS = ["icons", "ios", "android", "typesFile", "previews"];
+const ANDROID_OPTION_KEYS = [
+  "retiredIcons",
+  "moveShortcuts",
+  "followSystemTheme",
+];
 
 /** Valid icon keys: an ASCII letter followed by letters, digits or underscores. */
 export const ICON_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -109,10 +162,11 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  */
 export function looksLikeIconEntry(value: unknown): boolean {
   if (!isPlainObject(value)) return false;
-  const keys = Object.keys(value);
+  const keys = Object.keys(value).filter((key) => key !== "preview");
   if (
     !keys.length ||
-    !keys.every((key) => key === "ios" || key === "android")
+    !keys.every((key) => key === "ios" || key === "android") ||
+    (value.preview !== undefined && typeof value.preview !== "string")
   ) {
     return false;
   }
@@ -147,6 +201,8 @@ export function resolveOptions(props: unknown): ResolvedOptions {
       retiredIcons: [],
       moveShortcuts: true,
       typesFile: DEFAULT_TYPES_FILE,
+      followSystemTheme: null,
+      previews: { ...DEFAULT_PREVIEWS },
     };
   }
   for (const key of Object.keys(props)) {
@@ -198,13 +254,126 @@ export function resolveOptions(props: unknown): ResolvedOptions {
       '"typesFile" must be a path ending in ".d.ts", or false.',
     );
   }
+  for (const key of Object.keys(android)) {
+    if (!ANDROID_OPTION_KEYS.includes(key)) {
+      throw new DynamicAppIconConfigError(
+        `Unknown option "android.${key}". Supported: ${ANDROID_OPTION_KEYS.join(", ")}.`,
+      );
+    }
+  }
   return {
     icons: props.icons,
     allowSilent: ios.allowSilent === true,
     retiredIcons: retired,
     moveShortcuts: android.moveShortcuts !== false,
     typesFile,
+    followSystemTheme: resolveFollowSystemTheme(android.followSystemTheme),
+    previews: resolvePreviews(props.previews),
   };
+}
+
+/** Normalise `android.followSystemTheme` (shape only; names are checked by {@link validateFollowSystemTheme}). */
+function resolveFollowSystemTheme(
+  value: unknown,
+): { light: string; dark: string } | null {
+  if (value === undefined || value === null || value === false) return null;
+  const shape =
+    '"android.followSystemTheme" must be { "light"?: "<icon>" | "DEFAULT" | null, "dark": "<icon>" | "DEFAULT" | null }.';
+  if (!isPlainObject(value)) throw new DynamicAppIconConfigError(shape);
+  for (const key of Object.keys(value)) {
+    if (key !== "light" && key !== "dark") {
+      throw new DynamicAppIconConfigError(
+        `Unknown key "${key}" in "android.followSystemTheme". ${shape}`,
+      );
+    }
+  }
+  if (!("dark" in value)) {
+    throw new DynamicAppIconConfigError(
+      `"android.followSystemTheme" needs a "dark" icon. ${shape}`,
+    );
+  }
+  // `null` means the primary icon, like "DEFAULT".
+  const name = (key: "light" | "dark") => {
+    const raw = value[key] ?? "DEFAULT";
+    if (typeof raw !== "string" || !raw) {
+      throw new DynamicAppIconConfigError(
+        `"android.followSystemTheme.${key}" must be an icon name or "DEFAULT". ${shape}`,
+      );
+    }
+    return raw.toLowerCase() === "default" ? "DEFAULT" : raw;
+  };
+  const light = name("light");
+  const dark = name("dark");
+  if (light === dark) {
+    throw new DynamicAppIconConfigError(
+      `"android.followSystemTheme" uses "${light}" for both themes, so it would never change the icon. Pick a different "dark" icon.`,
+    );
+  }
+  return { light, dark };
+}
+
+/** Normalise the `previews` option. */
+function resolvePreviews(
+  value: unknown,
+): false | { module: string; size: number } {
+  if (value === false) return false;
+  if (value === undefined || value === true) return { ...DEFAULT_PREVIEWS };
+  if (!isPlainObject(value)) {
+    throw new DynamicAppIconConfigError(
+      '"previews" must be false or { "module"?: string, "size"?: number }.',
+    );
+  }
+  for (const key of Object.keys(value)) {
+    if (key !== "module" && key !== "size") {
+      throw new DynamicAppIconConfigError(
+        `Unknown key "${key}" in "previews". Supported: "module", "size".`,
+      );
+    }
+  }
+  const module = value.module ?? DEFAULT_PREVIEWS_MODULE;
+  if (
+    typeof module !== "string" ||
+    module.endsWith(".d.ts") ||
+    !/\.(ts|tsx|js|jsx)$/.test(module) ||
+    path.isAbsolute(module)
+  ) {
+    throw new DynamicAppIconConfigError(
+      '"previews.module" must be a path relative to the project root ending in ".ts", ".tsx", ".js" or ".jsx".',
+    );
+  }
+  const size = value.size ?? DEFAULT_PREVIEW_SIZE;
+  if (
+    typeof size !== "number" ||
+    !Number.isInteger(size) ||
+    size < 48 ||
+    size > 1024
+  ) {
+    throw new DynamicAppIconConfigError(
+      '"previews.size" must be a whole number of pixels from 48 to 1024.',
+    );
+  }
+  return { module, size };
+}
+
+/**
+ * Check that the theme icons exist on Android: `"DEFAULT"` or an icon with
+ * an `android` entry.
+ */
+export function validateFollowSystemTheme(
+  theme: { light: string; dark: string } | null,
+  icons: IconSet,
+) {
+  if (!theme) return;
+  const android = getAndroidIconNames(icons);
+  for (const key of ["light", "dark"] as const) {
+    const name = theme[key];
+    if (name === "DEFAULT" || android.includes(name)) continue;
+    throw new DynamicAppIconConfigError(
+      icons[name]
+        ? `"android.followSystemTheme.${key}" is "${name}", which has no "android" entry. Add one, or pick another icon.`
+        : `"android.followSystemTheme.${key}" is "${name}", which is not an icon. Use "DEFAULT" or one of: ${android.join(", ") || "(no Android icons)"}.`,
+    );
+  }
 }
 
 /**
@@ -271,6 +440,15 @@ export function validateIcons(icons: IconSet): void {
     if (icon.ios === undefined && icon.android === undefined) {
       throw new DynamicAppIconConfigError(
         `Icon "${name}" has neither an "ios" nor an "android" entry.`,
+      );
+    }
+
+    if (
+      icon.preview !== undefined &&
+      (typeof icon.preview !== "string" || !icon.preview)
+    ) {
+      throw new DynamicAppIconConfigError(
+        `Icon "${name}": "preview" must be an image path.`,
       );
     }
 

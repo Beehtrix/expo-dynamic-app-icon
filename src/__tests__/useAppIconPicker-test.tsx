@@ -5,6 +5,7 @@ import { createUseAppIconPicker } from "../hooks/useAppIconPicker";
 import * as mock from "../mock";
 import { mockAppIconState } from "../mock";
 import { useAppIcon, useAppIconPicker } from "../mockExtras";
+import { __resetIconPreviewsForTests, registerIconPreviews } from "../previews";
 
 const asMock = (fn: unknown) => fn as jest.Mock;
 const sunsetPng = { uri: "https://example.com/sunset.png" };
@@ -405,5 +406,29 @@ describe("props", () => {
     expect(result.current.items[0]!.getItemProps().testID).toBe(
       "icons-DEFAULT",
     );
+  });
+});
+
+describe("generated previews", () => {
+  afterEach(() => __resetIconPreviewsForTests());
+
+  it("falls back to registered previews for icons without their own", async () => {
+    const midnightPng = { uri: "https://example.com/midnight.png" };
+    const defaultPng = { uri: "https://example.com/default.png" };
+    registerIconPreviews({
+      midnight: midnightPng,
+      DEFAULT: defaultPng,
+    } as never);
+    const { result } = await renderReady({
+      icons: [{ name: "sunset", preview: sunsetPng }, "midnight", "gold"],
+      showDefault: true,
+    });
+    const byName = Object.fromEntries(
+      result.current.items.map((item) => [item.name, item.preview]),
+    );
+    expect(byName.sunset).toBe(sunsetPng);
+    expect(byName.midnight).toBe(midnightPng);
+    expect(byName.DEFAULT).toBe(defaultPng);
+    expect(byName.gold).toBeUndefined();
   });
 });
