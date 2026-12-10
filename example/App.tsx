@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -10,6 +8,7 @@ import {
   useColorScheme,
   View,
 } from "react-native";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandMark } from "./src/components/BrandMark";
 import { type TabKey, TabBar } from "./src/components/TabBar";
@@ -21,9 +20,11 @@ import { dark, light, ThemeContext } from "./src/theme";
 
 export default function App() {
   return (
-    <ShowcaseProvider>
-      <Shell />
-    </ShowcaseProvider>
+    <SafeAreaProvider>
+      <ShowcaseProvider>
+        <Shell />
+      </ShowcaseProvider>
+    </SafeAreaProvider>
   );
 }
 
@@ -49,6 +50,10 @@ function Shell() {
         : "light"
       : showcase.schemePref;
   const t = scheme === "dark" ? dark : light;
+  // Edge-to-edge: the app draws behind the status bar, the Android navigation bar
+  // (3-button or gesture) and the iOS home indicator, so every edge is padded by its
+  // real inset. The tab bar takes the bottom inset itself so its surface fills it.
+  const insets = useSafeAreaInsets();
 
   const [tab, setTab] = useState<TabKey>("home");
   const scroll = useRef<ScrollView>(null);
@@ -78,7 +83,17 @@ function Shell() {
         backgroundColor="transparent"
         translucent
       />
-      <SafeAreaView style={[styles.root, { backgroundColor: t.bg }]}>
+      <View
+        style={[
+          styles.root,
+          {
+            backgroundColor: t.bg,
+            paddingTop: insets.top,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}
+      >
         <View style={styles.header}>
           <BrandMark size={34} />
           <View style={styles.headerText}>
@@ -122,17 +137,15 @@ function Shell() {
           value={tab}
           onChange={setTab}
           badges={{ diagnostics: Math.max(0, errorCount - seenErrors) }}
+          bottomInset={insets.bottom}
         />
-      </SafeAreaView>
+      </View>
     </ThemeContext.Provider>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0,
-  },
+  root: { flex: 1 },
   flex: { flex: 1 },
   header: {
     flexDirection: "row",

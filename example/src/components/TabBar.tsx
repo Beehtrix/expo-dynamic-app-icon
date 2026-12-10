@@ -1,8 +1,11 @@
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "../theme";
 
 export type TabKey = "home" | "schedules" | "diagnostics";
+
+/** Space under the labels, on top of the safe-area bottom inset. */
+const BAR_BOTTOM_GAP = 6;
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "home", label: "Icons" },
@@ -14,16 +17,26 @@ export function TabBar({
   value,
   onChange,
   badges,
+  bottomInset = 0,
 }: {
   value: TabKey;
   onChange(tab: TabKey): void;
   badges?: Partial<Record<TabKey, number>>;
+  /** Safe-area bottom inset (Android navigation bar, iOS home indicator). */
+  bottomInset?: number;
 }) {
   const t = useTheme();
   return (
     <View
       accessibilityRole="tablist"
-      style={[styles.bar, { backgroundColor: t.surface, borderTopColor: t.border }]}
+      style={[
+        styles.bar,
+        {
+          backgroundColor: t.surface,
+          borderTopColor: t.border,
+          paddingBottom: BAR_BOTTOM_GAP + bottomInset,
+        },
+      ]}
     >
       {TABS.map((tab) => {
         const active = tab.key === value;
@@ -94,7 +107,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: 8,
-    paddingBottom: Platform.OS === "android" ? 12 : 4,
   },
   tab: { flex: 1, alignItems: "center", gap: 4, paddingVertical: 2 },
   glyphWrap: { width: 26, height: 22, alignItems: "center", justifyContent: "center" },
