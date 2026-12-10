@@ -118,6 +118,14 @@ The package contains native code. In Expo Go every call is a no-op (with one war
   <img src="https://raw.githubusercontent.com/farisbasha/expo-dynamic-app-icon/main/.github/assets/how-it-works-light.svg" alt="How it works: you call setAppIcon('dark'). On iOS the icon changes right away and iOS shows its own system alert; a silent change is an opt-in at build time. On Android the change is saved as pending, applied when the user leaves the app, and then the launcher shows the new icon. The default apply mode is 'background'; 'nextLaunch' and 'now' are also available." width="640">
 </picture>
 
+### Building with EAS Build
+
+[EAS Build](https://docs.expo.dev/build/introduction/) runs `npx expo prebuild` for you when your project has no `ios/` and `android/` folders, so the plugin generates the icons on the build server and you do not need to prebuild locally. If you do commit `ios/` and `android/`, EAS Build uses them as they are: run `npx expo prebuild --clean` locally after changing the icons and commit the result.
+
+- Commit the generated files: `expo-dynamic-app-icon-env.d.ts`, the previews module (`expo-dynamic-app-icon-previews.ts` by default) and the `.expo-dynamic-app-icon/previews/` folder. Your JavaScript imports the module, so it has to exist before prebuild runs. See [picker previews](#picker-previews).
+- Adding, removing or changing an icon needs a new build. An [EAS Update](https://docs.expo.dev/eas-update/introduction/) only ships JavaScript and assets, not native resources, so it cannot add icons (see the [FAQ](#faq)).
+- `.icon` (Liquid Glass) alternates need an iOS build image with Xcode 26.4 or newer.
+
 ## Configuration
 
 The plugin options are `{ icons, ios?, android?, typesFile?, previews? }`. A plain object of icons (the 3.x form) still works.
