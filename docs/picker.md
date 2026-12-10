@@ -311,6 +311,34 @@ To keep the built-in parts in such a list, wrap it in
 `<AppIconPicker.Provider picker={picker}>` and use `AppIconPicker.Item`, `.Preview` and `.Label`
 in `renderItem`. Or hand the built-in picker your list: `<AppIconPicker ScrollComponent={FlashList} />`.
 
+### An Expo Router settings screen
+
+Import the generated `expo-dynamic-app-icon-previews` module once at the top of your settings
+route so previews are registered, check `isSupported()` so unsupported platforms (such as web or
+Expo Go) don't render an empty section, and pass `getIconPreview` to `previews`:
+
+```tsx
+// app/settings.tsx
+import "../expo-dynamic-app-icon-previews";
+import { View, Text } from "react-native";
+import { Stack } from "expo-router";
+import { AppIconPicker, getIconPreview, isSupported } from "@howincodes/expo-dynamic-app-icon";
+
+export default function SettingsScreen() {
+  return (
+    <View style={{ flex: 1, padding: 16, gap: 16 }}>
+      <Stack.Screen options={{ title: "Settings" }} />
+      {isSupported() ? (
+        <View style={{ gap: 8 }}>
+          <Text style={{ fontSize: 16, fontWeight: "600" }}>App Icon</Text>
+          <AppIconPicker previews={getIconPreview} layout="list" />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+```
+
 ### Theming to match your app
 
 ```tsx
