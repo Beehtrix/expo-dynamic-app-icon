@@ -1,0 +1,81 @@
+name: Bug report
+description: The icon does not change, the build fails, or something behaves differently from the README.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the README first. Expo Go cannot switch icons (native module): use a development build.
+        On Android the icon changes when the user leaves the app by default (`apply: "background"`).
+  - type: checkboxes
+    attributes:
+      label: Before you submit
+      options:
+        - label: I am on the latest version.
+          required: true
+        - label: I ran `npx expo-dynamic-app-icon doctor` and `npx expo prebuild --clean`, then rebuilt the native app.
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      placeholder: 4.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - iOS
+        - Android
+        - Web
+        - Jest / tests
+    validations:
+      required: true
+  - type: input
+    id: sdk
+    attributes:
+      label: Expo SDK and React Native version
+      placeholder: Expo SDK 54, React Native 0.81
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: How do you build?
+      options:
+        - Local prebuild (expo run:ios / run:android)
+        - EAS Build
+        - Bare React Native with expo modules
+        - Other
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS version
+      placeholder: Pixel 8, Android 15 / iPhone 16, iOS 26.1
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Plugin configuration
+      description: The `@howincodes/expo-dynamic-app-icon` entry from your `app.json` / `app.config.*`.
+      render: json
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `npx expo-dynamic-app-icon doctor --json`
+      render: json
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps or minimal code to reproduce
+      render: tsx

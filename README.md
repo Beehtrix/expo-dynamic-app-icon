@@ -473,7 +473,7 @@ npm run build && npm run build:jest && npm run build:plugin && npm run build:cli
 npm run check:pack
 ```
 
-Bug reports and pull requests are welcome at [github.com/farisbasha/expo-dynamic-app-icon](https://github.com/farisbasha/expo-dynamic-app-icon/issues). See the [changelog](./CHANGELOG.md) for release notes.
+See [CONTRIBUTING.md](./CONTRIBUTING.md). Bug reports and pull requests are welcome at [github.com/farisbasha/expo-dynamic-app-icon](https://github.com/farisbasha/expo-dynamic-app-icon/issues). See the [changelog](./CHANGELOG.md) for release notes.
 
 ## License
 

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/farisbasha/expo-dynamic-app-icon/discussions
+    about: Ask how to set something up, or share what you are building, in Discussions.
+  - name: Security vulnerability
+    url: https://github.com/farisbasha/expo-dynamic-app-icon/security/advisories/new
+    about: Please report security issues privately, not as a public issue.
