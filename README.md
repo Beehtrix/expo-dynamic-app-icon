@@ -124,8 +124,8 @@ Each icon entry:
 | `ios` | `{ light, dark?, tinted? }` | iOS 18 appearance variants. `dark` and `tinted` keep their transparency. |
 | `ios` | `{ icon }` | An Icon Composer `.icon` folder (iOS 26 Liquid Glass). Needs Xcode 26.4 or newer; Xcode generates the flat fallbacks for older iOS. Each one adds about 1-3 MB to the app. |
 | `android` | `string` | Legacy icon from one image, generated for every density, plus a round version. |
-| `preview` | `string` | Optional image for the generated picker preview, instead of one rendered from the icon art. Useful for `.icon` alternates when prebuild runs without Xcode 26 (for example on Linux). |
 | `android` | `{ foregroundImage, backgroundColor?, backgroundImage?, monochromeImage?, label? }` | Adaptive icon. Give `backgroundColor` (`#RGB`, `#ARGB`, `#RRGGBB` or `#AARRGGBB`) or `backgroundImage`. `monochromeImage` is the themed-icon layer (Android 13+). `label` is the text under the launcher icon while this icon is active. |
+| `preview` | `string` | Optional image for the generated picker preview, instead of one rendered from the icon art. Useful for `.icon` alternates when prebuild runs without Xcode 26 (for example on Linux). |
 
 **Icon names** must start with a letter and contain only letters, digits and underscores (`sunset`, `dark_mode`, `Icon2`). Names that differ only by case (`Dark` and `dark`) are rejected, and `default` is reserved. Paths are relative to the project root.
 
@@ -373,7 +373,7 @@ await setThemeIcons(null);                                    // stop
 - **Same launcher caveats as any switch:** the launcher entry is swapped, so some launchers briefly move the icon or close the app's task. The app is never killed (`DONT_KILL_APP`).
 - **Precedence:** the runtime setting (on or off) wins over the plugin default and is kept across launches. `setAppIcon` turns following off unless you pass `keepFollowingTheme: true`; then the chosen icon stays until the next theme change. Stopping with `null` leaves a change that following already queued; call `setAppIcon` to choose another icon.
 - The system theme is read from the system configuration, so an app that forces its own light or dark UI (`userInterfaceStyle`) still follows the system setting.
-- A followed icon that a later build no longer has turns following off.
+- If a later build no longer has a followed icon, following is treated as off.
 
 iOS needs none of this: give an icon `{ light, dark, tinted }` images (or a Liquid Glass `.icon`) and iOS 18+ switches the variant with the system appearance.
 
