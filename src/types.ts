@@ -1,3 +1,5 @@
+import type { ImageSourcePropType } from "react-native";
+
 /**
  * Registry of the icon names configured in the plugin.
  *
@@ -36,7 +38,36 @@ export type ApplyMode = "background" | "nextLaunch" | "now";
 export interface SetAppIconOptions {
   /** Android only. Default: `"background"`. */
   apply?: ApplyMode;
+  /**
+   * Android only. By default an explicit `setAppIcon` call turns
+   * "follow the system theme" off, because the user picked an icon. With
+   * `true` following stays on: the chosen icon is shown until the next
+   * system theme change, which switches to that theme's icon again.
+   * Default: `false`.
+   */
+  keepFollowingTheme?: boolean;
 }
+
+/**
+ * The icon to show for each system theme (Android). `"DEFAULT"` is the
+ * primary icon.
+ */
+export interface ThemeIcons {
+  light: AppIconName;
+  dark: AppIconName;
+}
+
+/** Argument of `setThemeIcons`. `light` defaults to the primary icon. */
+export interface SetThemeIconsInput {
+  light?: IconName | "DEFAULT" | null;
+  dark: IconName | "DEFAULT" | null;
+}
+
+/** An image for `<Image source>`: what `require("./icon.png")` returns, or `{ uri }`. */
+export type IconPreviewSource = ImageSourcePropType;
+
+/** Preview image per icon name (`"DEFAULT"` for the primary icon). */
+export type IconPreviews = Partial<Record<AppIconName, IconPreviewSource>>;
 
 export interface IconState {
   /** The icon the home screen shows now. */
@@ -50,6 +81,13 @@ export interface IconState {
   pendingApply: ApplyMode | null;
   /** What the user chose: `pending` when set, otherwise `current`. */
   selected: AppIconName;
+  /**
+   * Android: the icons followed for the light and dark system theme, or
+   * `null` when the icon does not follow the theme. Always `null` on iOS and
+   * web (iOS switches the dark and tinted variants of each icon itself).
+   * `getIconState()` and events always set it.
+   */
+  followingTheme?: ThemeIcons | null;
 }
 
 /**

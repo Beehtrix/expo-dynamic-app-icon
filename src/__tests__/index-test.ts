@@ -6,6 +6,7 @@ type Listener = (event: any) => void;
 const mockListeners = new Set<Listener>();
 const mockNative = {
   setAppIcon: jest.fn(),
+  setThemeIcons: jest.fn(),
   getAppIcon: jest.fn(),
   getIconState: jest.fn(),
   getAvailableIcons: jest.fn(() => ["red", "blue"]),
@@ -17,7 +18,8 @@ const mockNative = {
 };
 let mockNativeAvailable = true;
 
-jest.mock("react-native", () => ({ Platform: { OS: "android" } }));
+const mockPlatform = { OS: "android" };
+jest.mock("react-native", () => ({ Platform: mockPlatform }));
 jest.mock("expo-modules-core", () => ({
   NativeModule: class {},
   requireOptionalNativeModule: () => (mockNativeAvailable ? mockNative : null),
@@ -35,6 +37,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockListeners.clear();
   mockNativeAvailable = true;
+  mockPlatform.OS = "android";
 });
 
 describe("setAppIcon", () => {
@@ -48,6 +51,7 @@ describe("setAppIcon", () => {
       "red",
       "nextLaunch",
       true,
+      false,
     );
   });
 
@@ -61,12 +65,14 @@ describe("setAppIcon", () => {
       null,
       "background",
       true,
+      false,
     );
     expect(mockNative.setAppIcon).toHaveBeenNthCalledWith(
       2,
       null,
       "background",
       true,
+      false,
     );
   });
 
@@ -81,12 +87,14 @@ describe("setAppIcon", () => {
       "red",
       "background",
       false,
+      false,
     );
     expect(mockNative.setAppIcon).toHaveBeenNthCalledWith(
       2,
       "red",
       "background",
       true,
+      false,
     );
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toMatch(/deprecated/);
@@ -143,6 +151,7 @@ describe("state and discovery", () => {
       pending: "red",
       pendingApply: "background",
       selected: "red",
+      followingTheme: null,
     });
   });
 
@@ -157,6 +166,7 @@ describe("state and discovery", () => {
       pending: null,
       pendingApply: null,
       selected: "blue",
+      followingTheme: null,
     });
   });
 
@@ -185,6 +195,7 @@ describe("state and discovery", () => {
       pending: null,
       pendingApply: null,
       selected: "red",
+      followingTheme: null,
     });
     subscription.remove();
     expect(mockListeners.size).toBe(0);
@@ -205,10 +216,144 @@ describe("without the native module (Expo Go)", () => {
       pending: null,
       pendingApply: null,
       selected: "DEFAULT",
+      followingTheme: null,
     });
+    await expect(api.setThemeIcons({ dark: "red" })).resolves.toBeNull();
     api.addIconChangeListener(() => {}).remove();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toMatch(/Expo Go/);
     warn.mockRestore();
+  });
+});
+
+describe("setAppIcon and theme following", () => {
+  it("passes keepFollowingTheme on Android", async () => {
+    mockNative.setAppIcon.mockResolvedValue("red");
+    const { setAppIcon } = load();
+    await setAppIcon("red", { keepFollowingTheme: true });
+    expect(mockNative.setAppIcon).toHaveBeenCalledWith(
+      "red",
+      "background",
+      true,
+      true,
+    );
+  });
+
+  it("calls the three-argument iOS function on iOS", async () => {
+    mockPlatform.OS = "ios";
+    mockNative.setAppIcon.mockResolvedValue("red");
+    const { setAppIcon } = load();
+    await setAppIcon("red", { keepFollowingTheme: true });
+    expect(mockNative.setAppIcon).toHaveBeenCalledWith(
+      "red",
+      "background",
+      true,
+    );
+  });
+
+  it("rejects a non-boolean keepFollowingTheme", async () => {
+    const { setAppIcon } = load();
+    await expect(
+      setAppIcon("red", { keepFollowingTheme: "yes" as any }),
+    ).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+  });
+});
+
+describe("setThemeIcons", () => {
+  it("passes normalised names to native and returns what is followed", async () => {
+    mockNative.setThemeIcons.mockResolvedValue({
+      light: "DEFAULT",
+      dark: "red",
+    });
+    const { setThemeIcons } = load();
+    await expect(setThemeIcons({ dark: "red" })).resolves.toEqual({
+      light: "DEFAULT",
+      dark: "red",
+    });
+    expect(mockNative.setThemeIcons).toHaveBeenCalledWith("DEFAULT", "red");
+  });
+
+  it("stops following with null", async () => {
+    mockNative.setThemeIcons.mockResolvedValue(null);
+    const { setThemeIcons } = load();
+    await expect(setThemeIcons(null)).resolves.toBeNull();
+    expect(mockNative.setThemeIcons).toHaveBeenCalledWith(null, null);
+  });
+
+  it("rejects bad arguments before calling native", async () => {
+    const { setThemeIcons } = load();
+    for (const bad of [
+      undefined,
+      "red",
+      { light: "red" },
+      { dark: 3 },
+      { light: "red", dark: "red" },
+      { dark: "DEFAULT" },
+    ]) {
+      await expect(setThemeIcons(bad as any)).rejects.toMatchObject({
+        code: "INVALID_ARGUMENT",
+      });
+    }
+    expect(mockNative.setThemeIcons).not.toHaveBeenCalled();
+  });
+
+  it("maps native errors", async () => {
+    mockNative.setThemeIcons.mockRejectedValue(
+      Object.assign(new Error("No Android icon named typo"), {
+        code: "UNKNOWN_ICON",
+      }),
+    );
+    const { setThemeIcons } = load();
+    await expect(setThemeIcons({ dark: "typo" as any })).rejects.toMatchObject({
+      code: "UNKNOWN_ICON",
+    });
+  });
+
+  it("resolves null with one warning on iOS", async () => {
+    mockPlatform.OS = "ios";
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { setThemeIcons } = load();
+    await expect(setThemeIcons({ dark: "red" })).resolves.toBeNull();
+    await expect(setThemeIcons(null)).resolves.toBeNull();
+    expect(mockNative.setThemeIcons).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toMatch(/only works on Android/);
+    warn.mockRestore();
+  });
+
+  it("reads followingTheme from the native state", async () => {
+    mockNative.getIconState.mockResolvedValue({
+      current: "DEFAULT",
+      pending: "red",
+      pendingApply: "background",
+      selected: "red",
+      followingTheme: { light: "DEFAULT", dark: "red" },
+    });
+    const { getIconState } = load();
+    await expect(getIconState()).resolves.toMatchObject({
+      followingTheme: { light: "DEFAULT", dark: "red" },
+    });
+  });
+});
+
+describe("icon previews", () => {
+  it("registers, merges and notifies", () => {
+    const api = load();
+    const listener = jest.fn();
+    const subscription = api.addIconPreviewsListener(listener);
+    expect(api.getIconPreview("red")).toBeUndefined();
+    api.registerIconPreviews({ DEFAULT: 1, red: 2 });
+    api.registerIconPreviews({ red: { uri: "https://x/red.png" } });
+    expect(api.getIconPreview(null)).toBe(1);
+    expect(api.getIconPreview("DEFAULT")).toBe(1);
+    expect(api.getIconPreview("red")).toEqual({ uri: "https://x/red.png" });
+    expect(api.getIconPreviews()).toEqual({
+      DEFAULT: 1,
+      red: { uri: "https://x/red.png" },
+    });
+    expect(listener).toHaveBeenCalledTimes(2);
+    subscription.remove();
+    api.registerIconPreviews({ blue: 3 });
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });
