@@ -34,6 +34,22 @@ Alternate app icons need native setup on both platforms: asset catalogs and buil
 - **Built for AI coding agents**: ships `AGENTS.md`, `llms.txt` and a Claude Code skill so agents set it up correctly.
 - **Leaves extension targets alone**: widgets and notification extensions are not touched.
 
+## Screens
+
+The example app on an iPhone 16 simulator with iOS 26.4. The picker shows each icon's light or dark preview to match the system theme.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/farisbasha/expo-dynamic-app-icon/main/.github/assets/screens/picker-light.png" alt="The example app's icon picker in light mode: eight icons in a grid, Daylight selected, with apply-mode options below." width="280">
+  &nbsp;&nbsp;
+  <img src="https://raw.githubusercontent.com/farisbasha/expo-dynamic-app-icon/main/.github/assets/screens/picker-dark.png" alt="The same picker in dark mode with the Holiday icon selected; every preview uses its dark variant." width="280">
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/farisbasha/expo-dynamic-app-icon/main/.github/assets/screens/home-styles.png" alt="The app's icon on the home screen after five switches: Holiday in the default style, Moon in dark, the Sun Liquid Glass icon in dark, Sun tinted, and Moon in the clear style." width="640">
+  <br>
+  <sub>Home screen after switching: Holiday (default) · Moon (dark) · Sun, Liquid Glass (dark) · Sun (tinted) · Moon (clear)</sub>
+</p>
+
 ## Quick start
 
 **1. Install**
