@@ -48,6 +48,8 @@ export const META_DATA = {
   icons: "expo.modules.dynamicappicon.ICONS",
   retired: "expo.modules.dynamicappicon.RETIRED_ICONS",
   moveShortcuts: "expo.modules.dynamicappicon.MOVE_SHORTCUTS",
+  themeLight: "expo.modules.dynamicappicon.THEME_LIGHT",
+  themeDark: "expo.modules.dynamicappicon.THEME_DARK",
 };
 
 const LAUNCHER_ACTION = "android.intent.action.MAIN";
@@ -108,6 +110,8 @@ export type AliasOptions = {
   appName?: string;
   retiredIcons?: string[];
   moveShortcuts?: boolean;
+  /** `android.followSystemTheme`, already validated and normalised. */
+  followSystemTheme?: { light: string; dark: string } | null;
 };
 
 /** `true` for alias names this plugin owns (Default, icon keys, retired keys). */
@@ -264,6 +268,8 @@ export function setIconActivityAliases(
     META_DATA.moveShortcuts,
     options.moveShortcuts === false ? "false" : null,
   );
+  setMeta(META_DATA.themeLight, options.followSystemTheme?.light ?? null);
+  setMeta(META_DATA.themeDark, options.followSystemTheme?.dark ?? null);
   return manifest;
 }
 
@@ -271,7 +277,8 @@ export const withIconAndroidManifest: ConfigPlugin<{
   icons: IconSet;
   retiredIcons?: string[];
   moveShortcuts?: boolean;
-}> = (config, { icons, retiredIcons, moveShortcuts }) => {
+  followSystemTheme?: { light: string; dark: string } | null;
+}> = (config, { icons, retiredIcons, moveShortcuts, followSystemTheme }) => {
   const appName = config.name;
   return withAndroidManifest(config, (config) => {
     const packageName = config.android?.package;
@@ -288,6 +295,7 @@ export const withIconAndroidManifest: ConfigPlugin<{
       appName,
       retiredIcons,
       moveShortcuts,
+      followSystemTheme,
     });
     return config;
   });

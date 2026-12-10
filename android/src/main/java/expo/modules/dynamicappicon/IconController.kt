@@ -2,8 +2,11 @@ package expo.modules.dynamicappicon
 
 import android.app.Activity
 import android.app.Application
+import android.content.ComponentCallbacks
 import android.content.ComponentName
 import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.os.Build
@@ -28,6 +31,10 @@ internal object IconController {
   private const val PREFS = "expo.modules.dynamicappicon"
   private const val KEY_TARGET = "pending_target"
   private const val KEY_MODE = "pending_mode"
+  private const val KEY_THEME = "theme_mode"
+  private const val KEY_THEME_LIGHT = "theme_light"
+  private const val KEY_THEME_DARK = "theme_dark"
+  private const val KEY_THEME_LAST_NIGHT = "theme_last_night"
 
   /**
    * Wait this long after the last activity stops before applying. Short trips
@@ -50,7 +57,11 @@ internal object IconController {
 
   private val backgroundApply = Runnable {
     if (startedActivities == 0) {
-      executor.execute { applyPendingSafely(onlyMode = ApplyMode.BACKGROUND) }
+      executor.execute {
+        // Catch a theme flip that happened while the app was open, then apply.
+        reconcileThemeSafely(night = null)
+        applyPendingSafely(onlyMode = ApplyMode.BACKGROUND)
+      }
     }
   }
 
@@ -66,6 +77,7 @@ internal object IconController {
 
     if (app is Application && !lifecycleRegistered) {
       app.registerActivityLifecycleCallbacks(lifecycleCallbacks)
+      app.registerComponentCallbacks(configurationCallbacks)
       lifecycleRegistered = true
     }
 
@@ -99,14 +111,21 @@ internal object IconController {
     } catch (e: Exception) {
       Log.w(TAG, "Startup reconcile failed", e)
     }
+    reconcileThemeSafely(night = null)
   }
 
   // ------------------------------------------------------------- lifecycle
 
   private val lifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {
     override fun onActivityStarted(activity: Activity) {
+      val wasInBackground = startedActivities == 0
       startedActivities++
       mainHandler.removeCallbacks(backgroundApply)
+      if (wasInBackground) {
+        // Back in the foreground: notice a theme flip that happened while the
+        // process was cached. Only queues; nothing is applied in the foreground.
+        executor.execute { reconcileThemeSafely(night = null) }
+      }
     }
 
     override fun onActivityStopped(activity: Activity) {
@@ -124,6 +143,16 @@ internal object IconController {
     override fun onActivityPaused(activity: Activity) {}
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
     override fun onActivityDestroyed(activity: Activity) {}
+  }
+
+  /** System theme changes reach the Application even when no activity handles them. */
+  private val configurationCallbacks = object : ComponentCallbacks {
+    override fun onConfigurationChanged(newConfig: Configuration) {
+      val night = isNight(newConfig)
+      executor.execute { reconcileThemeSafely(night) }
+    }
+
+    override fun onLowMemory() {}
   }
 
   // ------------------------------------------------------------- JS calls
@@ -151,8 +180,11 @@ internal object IconController {
       "This build has no Android icons from @howincodes/expo-dynamic-app-icon. Add icons with an \"android\" entry to the plugin config, run npx expo prebuild and rebuild the app.",
     )
 
-  /** Must run on the icon thread. Returns the selected icon. */
-  fun setIcon(name: String?, mode: ApplyMode): String {
+  /**
+   * Must run on the icon thread. Returns the selected icon. Unless
+   * [keepFollowingTheme] is set, an explicit choice turns theme following off.
+   */
+  fun setIcon(name: String?, mode: ApplyMode, keepFollowingTheme: Boolean = false): String {
     val app = appContext ?: throw IconChangeException("NOT_CONFIGURED", "The module is not initialised.")
     val reg = requireRegistry()
     val target = name ?: DEFAULT_ICON
@@ -166,6 +198,10 @@ internal object IconController {
     val reconciler = IconReconciler(reg.config)
     val store = AndroidComponentStore(app)
     val before = readPending()
+    if (!keepFollowingTheme && following(reg) != null) {
+      writeThemeSetting(ThemeSetting.Off)
+      Log.i(TAG, "Theme following turned off by setAppIcon($target)")
+    }
 
     if (mode == ApplyMode.NOW) {
       writePending(PendingChange(target, ApplyMode.NOW))
@@ -191,15 +227,90 @@ internal object IconController {
     return target
   }
 
+  /**
+   * Must run on the icon thread. Follow the system theme with [icons], or
+   * stop following with `null`. Returns what is followed afterwards.
+   */
+  fun setThemeIcons(icons: ThemeIcons?): ThemeIcons? {
+    appContext ?: throw IconChangeException("NOT_CONFIGURED", "The module is not initialised.")
+    val reg = requireRegistry()
+    if (icons != null) {
+      for (name in listOf(icons.light, icons.dark)) {
+        if (!reg.config.isIcon(name)) {
+          val available = reg.config.icons.joinToString(", ").ifEmpty { "none" }
+          throw IconChangeException(
+            "UNKNOWN_ICON",
+            "No Android icon named \"$name\" (available: DEFAULT, $available). Theme icons must have an \"android\" entry in the plugin config.",
+          )
+        }
+      }
+    }
+    writeThemeSetting(if (icons == null) ThemeSetting.Off else ThemeSetting.On(icons))
+    reconcileTheme(night = null)
+    return following(reg)
+  }
+
   /** Must run on the icon thread. */
   fun state(): Map<String, Any?> {
     val app = appContext
     val reg = registry
-    if (app == null || reg == null) return stateMap(DEFAULT_ICON, null)
-    return stateMap(IconReconciler(reg.config).current(AndroidComponentStore(app)), validPending(reg))
+    if (app == null || reg == null) return stateMap(DEFAULT_ICON, null, null)
+    return stateMap(
+      IconReconciler(reg.config).current(AndroidComponentStore(app)),
+      validPending(reg),
+      following(reg),
+    )
   }
 
   fun currentIcon(): String = state()["current"] as String
+
+  // ---------------------------------------------------------------- theme
+
+  private fun isNight(configuration: Configuration) =
+    (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+  private fun following(reg: ManifestRegistry.Registry): ThemeIcons? =
+    ThemePolicy.effective(readThemeSetting(), reg.themeDefault, reg.config)
+
+  private fun reconcileThemeSafely(night: Boolean?) {
+    try {
+      reconcileTheme(night)
+    } catch (e: Exception) {
+      Log.w(TAG, "Following the system theme failed", e)
+    }
+  }
+
+  /**
+   * Must run on the icon thread. Queue the icon for the current night mode
+   * (or [night], from a configuration change) if following is on and the
+   * night mode changed since the last check. Never applies anything itself:
+   * a queued change waits for the app to go to the background.
+   */
+  private fun reconcileTheme(night: Boolean?) {
+    val app = appContext ?: return
+    val reg = registry ?: return
+    val store = AndroidComponentStore(app)
+    val pending = readPending()?.takeIf { reg.config.isIcon(it.target) }
+    val decision = ThemePolicy.decide(
+      following = following(reg),
+      // The system's night mode, not the app's: AppCompatDelegate.setDefaultNightMode
+      // (Expo's userInterfaceStyle) overrides activity configurations only.
+      night = night ?: isNight(Resources.getSystem().configuration),
+      lastNight = readLastNight(),
+      current = IconReconciler(reg.config).current(store),
+      pending = pending,
+    )
+    writeLastNight(decision.lastNight)
+    if (!decision.pendingChanged) return
+    writePending(decision.pending)
+    Log.i(TAG, "System theme: pending ${decision.pending}")
+    emit("pending", store, reg)
+    if (decision.pending != null && startedActivities == 0) {
+      // The theme flipped while the app was in the background.
+      mainHandler.removeCallbacks(backgroundApply)
+      mainHandler.postDelayed(backgroundApply, BACKGROUND_DELAY_MS)
+    }
+  }
 
   // ---------------------------------------------------------------- apply
 
@@ -290,17 +401,19 @@ internal object IconController {
   private fun validPending(reg: ManifestRegistry.Registry): PendingChange? =
     readPending()?.takeIf { reg.config.isIcon(it.target) && it.mode != ApplyMode.NOW }
 
-  private fun stateMap(current: String, pending: PendingChange?): Map<String, Any?> = mapOf(
+  private fun stateMap(current: String, pending: PendingChange?, following: ThemeIcons?): Map<String, Any?> = mapOf(
     "current" to current,
     "pending" to pending?.target,
     "pendingApply" to pending?.mode?.jsName,
     "selected" to (pending?.target ?: current),
+    "followingTheme" to following?.let { mapOf("light" to it.light, "dark" to it.dark) },
   )
 
   private fun emit(type: String, store: AndroidComponentStore, reg: ManifestRegistry.Registry) {
     val sink = eventSink ?: return
     try {
-      val payload = stateMap(IconReconciler(reg.config).current(store), validPending(reg)) + ("type" to type)
+      val payload = stateMap(IconReconciler(reg.config).current(store), validPending(reg), following(reg)) +
+        ("type" to type)
       sink(payload)
     } catch (e: Exception) {
       Log.w(TAG, "Could not send the icon change event", e)
@@ -314,6 +427,46 @@ internal object IconController {
     val target = prefs.getString(KEY_TARGET, null) ?: return null
     val mode = ApplyMode.fromJs(prefs.getString(KEY_MODE, null)) ?: ApplyMode.BACKGROUND
     return PendingChange(target, mode)
+  }
+
+  private fun readThemeSetting(): ThemeSetting {
+    val prefs = prefs()
+    return when (prefs.getString(KEY_THEME, null)) {
+      "off" -> ThemeSetting.Off
+      "on" -> {
+        val light = prefs.getString(KEY_THEME_LIGHT, null)
+        val dark = prefs.getString(KEY_THEME_DARK, null)
+        if (light == null || dark == null) ThemeSetting.Off else ThemeSetting.On(ThemeIcons(light, dark))
+      }
+      else -> ThemeSetting.Unset
+    }
+  }
+
+  /** Also forgets the handled night mode, so the next check acts. */
+  private fun writeThemeSetting(setting: ThemeSetting) {
+    val editor = prefs().edit().remove(KEY_THEME_LAST_NIGHT)
+    when (setting) {
+      ThemeSetting.Unset -> editor.remove(KEY_THEME).remove(KEY_THEME_LIGHT).remove(KEY_THEME_DARK)
+      ThemeSetting.Off -> editor.putString(KEY_THEME, "off").remove(KEY_THEME_LIGHT).remove(KEY_THEME_DARK)
+      is ThemeSetting.On -> editor.putString(KEY_THEME, "on")
+        .putString(KEY_THEME_LIGHT, setting.icons.light)
+        .putString(KEY_THEME_DARK, setting.icons.dark)
+    }
+    editor.commit()
+  }
+
+  private fun readLastNight(): Boolean? =
+    when (prefs().getString(KEY_THEME_LAST_NIGHT, null)) {
+      "1" -> true
+      "0" -> false
+      else -> null
+    }
+
+  private fun writeLastNight(night: Boolean?) {
+    if (readLastNight() == night) return
+    val editor = prefs().edit()
+    if (night == null) editor.remove(KEY_THEME_LAST_NIGHT) else editor.putString(KEY_THEME_LAST_NIGHT, if (night) "1" else "0")
+    editor.commit()
   }
 
   /** Synchronous `commit()`: the change is on disk before JS hears about it. */
