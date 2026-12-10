@@ -417,7 +417,7 @@ Android keeps the enabled state of each alias by name. If you remove or rename a
 
 - **Static shortcuts** (`android.app.shortcuts` meta-data) are copied to every alias.
 - **Dynamic and pinned shortcuts** that pointed at the old launcher entry are moved to the new one after a switch. Turn this off with `android.moveShortcuts: false` if you manage shortcuts yourself. Immutable (manifest) shortcuts cannot be moved.
-- **Notification taps**: libraries that open the app through an explicit activity (such as Notifee's `launchActivity: "default"`) work, because `MainActivity` stays enabled. The `expo.modules.dynamicappicon.NotificationLauncherActivity` trampoline from 3.x is still included for apps that use it.
+- **Notification taps**: libraries that open the app through an explicit activity work, because `MainActivity` stays enabled. Point them at the class itself (for Notifee: `launchActivity: "com.yourapp.MainActivity"`), not at a launcher entry, since launcher entries switch with the icon. The `expo.modules.dynamicappicon.NotificationLauncherActivity` trampoline is also included.
 
 ## Comparison
 
@@ -460,7 +460,7 @@ Coming from another package? Step-by-step guides with config and API mapping:
 
 **Does it work on web?** Yes, for the favicon and apple-touch-icon: see [Web](#web).
 
-**I upgraded from 3.x. What do I change?** Run `npx expo prebuild --clean`, wrap `setAppIcon` in `try`/`catch`, and commit the generated types file. The [changelog](./CHANGELOG.md) has a full migration table.
+**I upgraded from 3.x. What do I change?** Run `npx expo prebuild --clean`, wrap `setAppIcon` in `try`/`catch`, and commit the generated types file. The [upgrade guide](./docs/migrate/from-3x.md) has every step (including checking your icon names), and the [changelog](./CHANGELOG.md) has a full migration table.
 
 **`expo-doctor` asks me to install `expo-modules-core`.** It is provided by `expo` and is declared as an optional peer dependency. Update to the latest version of this package; if you added `expo-modules-core` to your own `package.json`, you can remove it.
 

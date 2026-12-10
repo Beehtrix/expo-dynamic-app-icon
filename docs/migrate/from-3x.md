@@ -89,7 +89,7 @@ In 3.x each alternate icon is an alias named `<package>.MainActivity<key>`. 4.0 
 
 - The launcher entry for the primary icon moves from `MainActivity` to a new alias, `<package>.MainActivityDefault`. `MainActivity` stays enabled and keeps your deep links.
 - **Automatic repair.** On the first launch after the update, 4.0 re-enables `MainActivity` before the first screen if 3.x disabled it. If the old setup left two enabled launcher entries, the extra one is removed the next time the user leaves the app, never while it is in the foreground. Users keep the icon they chose.
-- Notification libraries that open `MainActivity` directly (Notifee `launchActivity: "default"`) work now. The `NotificationLauncherActivity` trampoline from 3.x is still included, so you can leave your code as it is.
+- Notification libraries that open `MainActivity` directly work now; name the class itself (Notifee: `launchActivity: "com.yourapp.MainActivity"`), not a launcher entry, because launcher entries switch with the icon. The `NotificationLauncherActivity` trampoline is still included, so code that uses it keeps working.
 
 ### The rename hazard
 

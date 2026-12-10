@@ -2,7 +2,7 @@
 
 All notable changes to `@howincodes/expo-dynamic-app-icon` are listed here.
 
-## 4.0.0 (unreleased)
+## 4.0.0 (2026-12-10)
 
 4.0 rebuilds the Android side so the real `MainActivity` is never disabled, keeps pending changes across process death, rejects with typed errors, and adds Liquid Glass `.icon` alternates, Android themed icons, a state API, events, web favicons and a Jest mock. Installs upgraded from 3.x are repaired on first launch.
 
@@ -17,7 +17,7 @@ All notable changes to `@howincodes/expo-dynamic-app-icon` are listed here.
 | iOS alert-free change | The private API is compiled in only when the plugin option `ios.allowSilent: true` is set. Otherwise only Apple's public API is used and the system alert shows. | Opt in only if you accept the App Review risk. |
 | Android timing | The 5-second timer after `onPause` is replaced by "the app has no visible activity for 1.5 s". A pending change is stored on disk and applied even if the process was killed. | Nothing. |
 | Typed icon names | Written to `expo-dynamic-app-icon-env.d.ts` in your project instead of into `node_modules`. | Commit the file. Make sure your `tsconfig.json` includes it (the Expo template's `**/*.ts` does). |
-| Notification taps | `MainActivity` can be targeted directly again (for example Notifee `launchActivity: "default"`). `NotificationLauncherActivity` still works. | Optional: drop the trampoline. |
+| Notification taps | `MainActivity` can be targeted directly again (for example Notifee `launchActivity: "com.yourapp.MainActivity"`). `NotificationLauncherActivity` still works. | Optional: drop the trampoline. |
 | Renamed or removed icons | Android keeps component state by name. A user whose selected icon was removed, and whose default entry was disabled, can be left without a launcher icon. | List old names in `android.retiredIcons`. See the README. |
 | Expo Go | Calls are a no-op with one warning instead of throwing. | Use `isSupported()` to hide the picker. |
 
@@ -46,7 +46,7 @@ All notable changes to `@howincodes/expo-dynamic-app-icon` are listed here.
 - **Jest mock:** `jest.mock("@howincodes/expo-dynamic-app-icon", () => require("@howincodes/expo-dynamic-app-icon/jest"))`.
 - **Android follows the system theme:** `android.followSystemTheme: { light?, dark }` in the plugin config, or `setThemeIcons({ light, dark } | null)` at runtime. The matching icon is queued on a theme change and applied when the user leaves the app. `setAppIcon` turns following off unless it passes `keepFollowingTheme: true`; `getIconState().followingTheme` shows the setting. iOS and web resolve `null` (iOS 18+ switches dark and tinted variants itself).
 - **Picker previews:** prebuild renders a PNG of every icon into `.expo-dynamic-app-icon/previews/` and writes `expo-dynamic-app-icon-previews.ts`, which registers them; `getIconPreview(name)` returns them. Per-icon `preview` image to override, `previews: false` to opt out. `doctor` reports missing or stale previews.
-- **React layer:** `useAppIcon()` (state, available icons, `set`), `<AppIconPicker />` (grid, list or horizontal layout, render slots, theme tokens per colour scheme, per-part `styles`, compound parts `AppIconPicker.Root`/`.Item`/`.Preview`/`.Ring`/`.Badge`/`.Label`/`.PendingNote`), and the headless `useAppIconPicker()` with `onBeforeChange` to cancel or confirm a change (paywalls, confirm dialogs). The picker uses generated previews for icons without their own. `onChange` receives `(name, item)`.
+- **React layer:** `useAppIcon()` (state, available icons, `setIcon`), `<AppIconPicker />` (grid, list or horizontal layout, render slots, theme tokens per colour scheme, per-part `styles`, compound parts `AppIconPicker.Root`/`.Item`/`.Preview`/`.Ring`/`.Badge`/`.Label`/`.PendingNote`), and the headless `useAppIconPicker()` with `onBeforeChange` to cancel or confirm a change (paywalls, confirm dialogs). The picker uses generated previews for icons without their own. `onChange` receives `(name, item)`.
 - **Schedules:** `resolveIconSchedule`, `applyIconSchedule` and `useIconSchedule` for date-ranged icons (seasonal, events), evaluated on the device.
 - **CLI:** `doctor` and `generate` (see [docs/cli.md](./docs/cli.md)) understand all of the above.
 
