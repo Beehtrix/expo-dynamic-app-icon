@@ -1,0 +1,1846 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`grid dark (pending: true): ios 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "children": [
+                            {
+                              "children": null,
+                              "props": {
+                                "style": {
+                                  "backgroundColor": "#F2A93B",
+                                  "borderRadius": 64,
+                                  "height": 26.88,
+                                  "width": 26.88,
+                                },
+                              },
+                              "type": "View",
+                            },
+                          ],
+                          "props": {
+                            "style": {
+                              "alignItems": "center",
+                              "backgroundColor": "#2A3450",
+                              "borderRadius": 14,
+                              "height": 64,
+                              "justifyContent": "center",
+                              "width": 64,
+                            },
+                          },
+                          "type": "View",
+                        },
+                        {
+                          "children": null,
+                          "props": {
+                            "pointerEvents": "none",
+                            "style": {
+                              "borderColor": "#2A3349",
+                              "borderRadius": 14,
+                              "borderWidth": 0.5,
+                              "bottom": 0,
+                              "left": 0,
+                              "position": "absolute",
+                              "right": 0,
+                              "top": 0,
+                            },
+                          },
+                          "type": "View",
+                        },
+                      ],
+                      "props": {
+                        "style": {
+                          "borderRadius": 14,
+                          "height": 64,
+                          "overflow": "hidden",
+                          "width": 64,
+                        },
+                      },
+                      "type": "View",
+                    },
+                  ],
+                  "props": {
+                    "style": {
+                      "borderColor": "transparent",
+                      "borderRadius": 20.5,
+                      "borderStyle": "solid",
+                      "borderWidth": 2.5,
+                      "padding": 4,
+                    },
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": [
+                    "Default",
+                  ],
+                  "props": {
+                    "numberOfLines": 1,
+                    "style": {
+                      "color": "#A3AFC0",
+                      "fontSize": 13,
+                      "letterSpacing": -0.08,
+                      "marginTop": 8,
+                      "textAlign": "center",
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "Default",
+                "accessibilityRole": "radio",
+                "accessibilityState": {
+                  "busy": undefined,
+                  "checked": false,
+                  "disabled": false,
+                  "expanded": undefined,
+                  "selected": undefined,
+                },
+                "accessibilityValue": {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                },
+                "accessible": true,
+                "collapsable": false,
+                "focusable": true,
+                "hitSlop": 6,
+                "onBlur": [Function],
+                "onClick": [Function],
+                "onFocus": [Function],
+                "onResponderGrant": [Function],
+                "onResponderMove": [Function],
+                "onResponderRelease": [Function],
+                "onResponderTerminate": [Function],
+                "onResponderTerminationRequest": [Function],
+                "onStartShouldSetResponder": [Function],
+                "style": {
+                  "alignItems": "center",
+                  "minHeight": 44,
+                  "minWidth": 44,
+                },
+                "testID": "app-icon-picker-DEFAULT",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "style": {
+              "alignItems": "center",
+              "paddingVertical": 10,
+              "width": "33.333333333333336%",
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "children": null,
+                          "props": {
+                            "accessibilityIgnoresInvertColors": true,
+                            "source": {
+                              "uri": "https://example.com/icon.png",
+                            },
+                            "style": {
+                              "borderRadius": 14,
+                              "height": 64,
+                              "width": 64,
+                            },
+                          },
+                          "type": "Image",
+                        },
+                        {
+                          "children": null,
+                          "props": {
+                            "pointerEvents": "none",
+                            "style": {
+                              "borderColor": "#2A3349",
+                              "borderRadius": 14,
+                              "borderWidth": 0.5,
+                              "bottom": 0,
+                              "left": 0,
+                              "position": "absolute",
+                              "right": 0,
+                              "top": 0,
+                            },
+                          },
+                          "type": "View",
+                        },
+                      ],
+                      "props": {
+                        "style": {
+                          "borderRadius": 14,
+                          "height": 64,
+                          "overflow": "hidden",
+                          "width": 64,
+                        },
+                      },
+                      "type": "View",
+                    },
+                  ],
+                  "props": {
+                    "style": {
+                      "borderColor": "transparent",
+                      "borderRadius": 20.5,
+                      "borderStyle": "solid",
+                      "borderWidth": 2.5,
+                      "padding": 4,
+                    },
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": [
+                    "Sunset",
+                  ],
+                  "props": {
+                    "numberOfLines": 1,
+                    "style": {
+                      "color": "#A3AFC0",
+                      "fontSize": 13,
+                      "letterSpacing": -0.08,
+                      "marginTop": 8,
+                      "textAlign": "center",
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "Sunset",
+                "accessibilityRole": "radio",
+                "accessibilityState": {
+                  "busy": undefined,
+                  "checked": false,
+                  "disabled": false,
+                  "expanded": undefined,
+                  "selected": undefined,
+                },
+                "accessibilityValue": {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                },
+                "accessible": true,
+                "collapsable": false,
+                "focusable": true,
+                "hitSlop": 6,
+                "onBlur": [Function],
+                "onClick": [Function],
+                "onFocus": [Function],
+                "onResponderGrant": [Function],
+                "onResponderMove": [Function],
+                "onResponderRelease": [Function],
+                "onResponderTerminate": [Function],
+                "onResponderTerminationRequest": [Function],
+                "onStartShouldSetResponder": [Function],
+                "style": {
+                  "alignItems": "center",
+                  "minHeight": 44,
+                  "minWidth": 44,
+                },
+                "testID": "app-icon-picker-sunset",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "style": {
+              "alignItems": "center",
+              "paddingVertical": 10,
+              "width": "33.333333333333336%",
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "children": null,
+                          "props": {
+                            "accessibilityIgnoresInvertColors": true,
+                            "source": {
+                              "uri": "https://example.com/icon.png",
+                            },
+                            "style": {
+                              "borderRadius": 14,
+                              "height": 64,
+                              "width": 64,
+                            },
+                          },
+                          "type": "Image",
+                        },
+                        {
+                          "children": null,
+                          "props": {
+                            "pointerEvents": "none",
+                            "style": {
+                              "borderColor": "#2A3349",
+                              "borderRadius": 14,
+                              "borderWidth": 0.5,
+                              "bottom": 0,
+                              "left": 0,
+                              "position": "absolute",
+                              "right": 0,
+                              "top": 0,
+                            },
+                          },
+                          "type": "View",
+                        },
+                      ],
+                      "props": {
+                        "style": {
+                          "borderRadius": 14,
+                          "height": 64,
+                          "overflow": "hidden",
+                          "width": 64,
+                        },
+                      },
+                      "type": "View",
+                    },
+                  ],
+                  "props": {
+                    "style": {
+                      "borderColor": "#F2A93B",
+                      "borderRadius": 20.5,
+                      "borderStyle": "dashed",
+                      "borderWidth": 2.5,
+                      "padding": 4,
+                    },
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": [
+                    "Midnight blue",
+                  ],
+                  "props": {
+                    "numberOfLines": 1,
+                    "style": {
+                      "color": "#EDF1F8",
+                      "fontSize": 13,
+                      "fontWeight": "600",
+                      "letterSpacing": -0.08,
+                      "marginTop": 8,
+                      "textAlign": "center",
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "accessibilityHint": "Applies when you leave the app",
+                "accessibilityLabel": "Midnight blue",
+                "accessibilityRole": "radio",
+                "accessibilityState": {
+                  "busy": undefined,
+                  "checked": true,
+                  "disabled": false,
+                  "expanded": undefined,
+                  "selected": undefined,
+                },
+                "accessibilityValue": {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                },
+                "accessible": true,
+                "collapsable": false,
+                "focusable": true,
+                "hitSlop": 6,
+                "onBlur": [Function],
+                "onClick": [Function],
+                "onFocus": [Function],
+                "onResponderGrant": [Function],
+                "onResponderMove": [Function],
+                "onResponderRelease": [Function],
+                "onResponderTerminate": [Function],
+                "onResponderTerminationRequest": [Function],
+                "onStartShouldSetResponder": [Function],
+                "style": {
+                  "alignItems": "center",
+                  "minHeight": 44,
+                  "minWidth": 44,
+                },
+                "testID": "app-icon-picker-midnight_blue",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "style": {
+              "alignItems": "center",
+              "paddingVertical": 10,
+              "width": "33.333333333333336%",
+            },
+          },
+          "type": "View",
+        },
+      ],
+      "props": {
+        "style": {
+          "flexDirection": "row",
+          "flexWrap": "wrap",
+        },
+      },
+      "type": "View",
+    },
+    {
+      "children": [
+        {
+          "children": null,
+          "props": {
+            "style": {
+              "backgroundColor": "#F2A93B",
+              "borderRadius": 3,
+              "height": 6,
+              "width": 6,
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            "Applies when you leave the app",
+          ],
+          "props": {
+            "style": {
+              "color": "#F5B44A",
+              "fontSize": 13,
+              "fontWeight": "500",
+            },
+          },
+          "type": "Text",
+        },
+      ],
+      "props": {
+        "style": {
+          "alignItems": "center",
+          "alignSelf": "center",
+          "backgroundColor": "rgba(242, 169, 59, 0.14)",
+          "borderRadius": 999,
+          "flexDirection": "row",
+          "gap": 8,
+          "marginTop": 12,
+          "paddingHorizontal": 12,
+          "paddingVertical": 6,
+        },
+        "testID": "app-icon-picker-pending",
+      },
+      "type": "View",
+    },
+  ],
+  "props": {
+    "accessibilityLabel": "App icon",
+    "accessibilityRole": "radiogroup",
+    "accessibilityState": {
+      "busy": false,
+      "disabled": false,
+    },
+    "testID": "app-icon-picker",
+  },
+  "type": "View",
+}
+`;
+
+exports[`grid light (pending: false): ios 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "children": [
+                            {
+                              "children": null,
+                              "props": {
+                                "style": {
+                                  "backgroundColor": "#E8950F",
+                                  "borderRadius": 64,
+                                  "height": 26.88,
+                                  "width": 26.88,
+                                },
+                              },
+                              "type": "View",
+                            },
+                          ],
+                          "props": {
+                            "style": {
+                              "alignItems": "center",
+                              "backgroundColor": "#141B2D",
+                              "borderRadius": 14,
+                              "height": 64,
+                              "justifyContent": "center",
+                              "width": 64,
+                            },
+                          },
+                          "type": "View",
+                        },
+                        {
+                          "children": null,
+                          "props": {
+                            "pointerEvents": "none",
+                            "style": {
+                              "borderColor": "#DCE3EC",
+                              "borderRadius": 14,
+                              "borderWidth": 0.5,
+                              "bottom": 0,
+                              "left": 0,
+                              "position": "absolute",
+                              "right": 0,
+                              "top": 0,
+                            },
+                          },
+                          "type": "View",
+                        },
+                      ],
+                      "props": {
+                        "style": {
+                          "borderRadius": 14,
+                          "height": 64,
+                          "overflow": "hidden",
+                          "width": 64,
+                        },
+                      },
+                      "type": "View",
+                    },
+                  ],
+                  "props": {
+                    "style": {
+                      "borderColor": "transparent",
+                      "borderRadius": 20.5,
+                      "borderStyle": "solid",
+                      "borderWidth": 2.5,
+                      "padding": 4,
+                    },
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": [
+                    "Default",
+                  ],
+                  "props": {
+                    "numberOfLines": 1,
+                    "style": {
+                      "color": "#5B657A",
+                      "fontSize": 13,
+                      "letterSpacing": -0.08,
+                      "marginTop": 8,
+                      "textAlign": "center",
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "Default",
+                "accessibilityRole": "radio",
+                "accessibilityState": {
+                  "busy": undefined,
+                  "checked": false,
+                  "disabled": false,
+                  "expanded": undefined,
+                  "selected": undefined,
+                },
+                "accessibilityValue": {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                },
+                "accessible": true,
+                "collapsable": false,
+                "focusable": true,
+                "hitSlop": 6,
+                "onBlur": [Function],
+                "onClick": [Function],
+                "onFocus": [Function],
+                "onResponderGrant": [Function],
+                "onResponderMove": [Function],
+                "onResponderRelease": [Function],
+                "onResponderTerminate": [Function],
+                "onResponderTerminationRequest": [Function],
+                "onStartShouldSetResponder": [Function],
+                "style": {
+                  "alignItems": "center",
+                  "minHeight": 44,
+                  "minWidth": 44,
+                },
+                "testID": "app-icon-picker-DEFAULT",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "style": {
+              "alignItems": "center",
+              "paddingVertical": 10,
+              "width": "33.333333333333336%",
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "children": null,
+                          "props": {
+                            "accessibilityIgnoresInvertColors": true,
+                            "source": {
+                              "uri": "https://example.com/icon.png",
+                            },
+                            "style": {
+                              "borderRadius": 14,
+                              "height": 64,
+                              "width": 64,
+                            },
+                          },
+                          "type": "Image",
+                        },
+                        {
+                          "children": null,
+                          "props": {
+                            "pointerEvents": "none",
+                            "style": {
+                              "borderColor": "#DCE3EC",
+                              "borderRadius": 14,
+                              "borderWidth": 0.5,
+                              "bottom": 0,
+                              "left": 0,
+                              "position": "absolute",
+                              "right": 0,
+                              "top": 0,
+                            },
+                          },
+                          "type": "View",
+                        },
+                      ],
+                      "props": {
+                        "style": {
+                          "borderRadius": 14,
+                          "height": 64,
+                          "overflow": "hidden",
+                          "width": 64,
+                        },
+                      },
+                      "type": "View",
+                    },
+                    {
+                      "children": [
+                        {
+                          "children": null,
+                          "props": {
+                            "style": {
+                              "borderBottomWidth": 2,
+                              "borderColor": "#FFFFFF",
+                              "borderLeftWidth": 2,
+                              "height": 5.5,
+                              "marginTop": -2,
+                              "transform": [
+                                {
+                                  "rotate": "-45deg",
+                                },
+                              ],
+                              "width": 10,
+                            },
+                          },
+                          "type": "View",
+                        },
+                      ],
+                      "props": {
+                        "style": {
+                          "alignItems": "center",
+                          "backgroundColor": "#E8950F",
+                          "borderRadius": 11,
+                          "bottom": -7,
+                          "elevation": 2,
+                          "height": 22,
+                          "justifyContent": "center",
+                          "position": "absolute",
+                          "right": -7,
+                          "shadowColor": "#141B2D",
+                          "shadowOffset": {
+                            "height": 1,
+                            "width": 0,
+                          },
+                          "shadowOpacity": 0.18,
+                          "shadowRadius": 3,
+                          "width": 22,
+                        },
+                      },
+                      "type": "View",
+                    },
+                  ],
+                  "props": {
+                    "style": {
+                      "borderColor": "#E8950F",
+                      "borderRadius": 20.5,
+                      "borderStyle": "solid",
+                      "borderWidth": 2.5,
+                      "padding": 4,
+                    },
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": [
+                    "Sunset",
+                  ],
+                  "props": {
+                    "numberOfLines": 1,
+                    "style": {
+                      "color": "#141B2D",
+                      "fontSize": 13,
+                      "fontWeight": "600",
+                      "letterSpacing": -0.08,
+                      "marginTop": 8,
+                      "textAlign": "center",
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "Sunset",
+                "accessibilityRole": "radio",
+                "accessibilityState": {
+                  "busy": undefined,
+                  "checked": true,
+                  "disabled": false,
+                  "expanded": undefined,
+                  "selected": undefined,
+                },
+                "accessibilityValue": {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                },
+                "accessible": true,
+                "collapsable": false,
+                "focusable": true,
+                "hitSlop": 6,
+                "onBlur": [Function],
+                "onClick": [Function],
+                "onFocus": [Function],
+                "onResponderGrant": [Function],
+                "onResponderMove": [Function],
+                "onResponderRelease": [Function],
+                "onResponderTerminate": [Function],
+                "onResponderTerminationRequest": [Function],
+                "onStartShouldSetResponder": [Function],
+                "style": {
+                  "alignItems": "center",
+                  "minHeight": 44,
+                  "minWidth": 44,
+                },
+                "testID": "app-icon-picker-sunset",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "style": {
+              "alignItems": "center",
+              "paddingVertical": 10,
+              "width": "33.333333333333336%",
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "children": null,
+                          "props": {
+                            "accessibilityIgnoresInvertColors": true,
+                            "source": {
+                              "uri": "https://example.com/icon.png",
+                            },
+                            "style": {
+                              "borderRadius": 14,
+                              "height": 64,
+                              "width": 64,
+                            },
+                          },
+                          "type": "Image",
+                        },
+                        {
+                          "children": null,
+                          "props": {
+                            "pointerEvents": "none",
+                            "style": {
+                              "borderColor": "#DCE3EC",
+                              "borderRadius": 14,
+                              "borderWidth": 0.5,
+                              "bottom": 0,
+                              "left": 0,
+                              "position": "absolute",
+                              "right": 0,
+                              "top": 0,
+                            },
+                          },
+                          "type": "View",
+                        },
+                      ],
+                      "props": {
+                        "style": {
+                          "borderRadius": 14,
+                          "height": 64,
+                          "overflow": "hidden",
+                          "width": 64,
+                        },
+                      },
+                      "type": "View",
+                    },
+                  ],
+                  "props": {
+                    "style": {
+                      "borderColor": "transparent",
+                      "borderRadius": 20.5,
+                      "borderStyle": "solid",
+                      "borderWidth": 2.5,
+                      "padding": 4,
+                    },
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": [
+                    "Midnight blue",
+                  ],
+                  "props": {
+                    "numberOfLines": 1,
+                    "style": {
+                      "color": "#5B657A",
+                      "fontSize": 13,
+                      "letterSpacing": -0.08,
+                      "marginTop": 8,
+                      "textAlign": "center",
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "Midnight blue",
+                "accessibilityRole": "radio",
+                "accessibilityState": {
+                  "busy": undefined,
+                  "checked": false,
+                  "disabled": false,
+                  "expanded": undefined,
+                  "selected": undefined,
+                },
+                "accessibilityValue": {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                },
+                "accessible": true,
+                "collapsable": false,
+                "focusable": true,
+                "hitSlop": 6,
+                "onBlur": [Function],
+                "onClick": [Function],
+                "onFocus": [Function],
+                "onResponderGrant": [Function],
+                "onResponderMove": [Function],
+                "onResponderRelease": [Function],
+                "onResponderTerminate": [Function],
+                "onResponderTerminationRequest": [Function],
+                "onStartShouldSetResponder": [Function],
+                "style": {
+                  "alignItems": "center",
+                  "minHeight": 44,
+                  "minWidth": 44,
+                },
+                "testID": "app-icon-picker-midnight_blue",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "style": {
+              "alignItems": "center",
+              "paddingVertical": 10,
+              "width": "33.333333333333336%",
+            },
+          },
+          "type": "View",
+        },
+      ],
+      "props": {
+        "style": {
+          "flexDirection": "row",
+          "flexWrap": "wrap",
+        },
+      },
+      "type": "View",
+    },
+  ],
+  "props": {
+    "accessibilityLabel": "App icon",
+    "accessibilityRole": "radiogroup",
+    "accessibilityState": {
+      "busy": false,
+      "disabled": false,
+    },
+    "testID": "app-icon-picker",
+  },
+  "type": "View",
+}
+`;
+
+exports[`list dark (pending: false): ios 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": null,
+                      "props": {
+                        "style": {
+                          "backgroundColor": "#F2A93B",
+                          "borderRadius": 44,
+                          "height": 18.48,
+                          "width": 18.48,
+                        },
+                      },
+                      "type": "View",
+                    },
+                  ],
+                  "props": {
+                    "style": {
+                      "alignItems": "center",
+                      "backgroundColor": "#2A3450",
+                      "borderRadius": 10,
+                      "height": 44,
+                      "justifyContent": "center",
+                      "width": 44,
+                    },
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": null,
+                  "props": {
+                    "pointerEvents": "none",
+                    "style": {
+                      "borderColor": "#2A3349",
+                      "borderRadius": 10,
+                      "borderWidth": 0.5,
+                      "bottom": 0,
+                      "left": 0,
+                      "position": "absolute",
+                      "right": 0,
+                      "top": 0,
+                    },
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "style": {
+                  "borderRadius": 10,
+                  "height": 44,
+                  "overflow": "hidden",
+                  "width": 44,
+                },
+              },
+              "type": "View",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    "Default",
+                  ],
+                  "props": {
+                    "numberOfLines": 1,
+                    "style": {
+                      "color": "#EDF1F8",
+                      "fontSize": 16,
+                      "letterSpacing": -0.2,
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "style": {
+                  "flex": 1,
+                },
+              },
+              "type": "View",
+            },
+            {
+              "children": null,
+              "props": {
+                "style": {
+                  "alignItems": "center",
+                  "borderColor": "#2A3349",
+                  "borderRadius": 11,
+                  "borderStyle": "solid",
+                  "borderWidth": 2,
+                  "height": 22,
+                  "justifyContent": "center",
+                  "width": 22,
+                },
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "accessibilityLabel": "Default",
+            "accessibilityRole": "radio",
+            "accessibilityState": {
+              "busy": undefined,
+              "checked": false,
+              "disabled": false,
+              "expanded": undefined,
+              "selected": undefined,
+            },
+            "accessibilityValue": {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            },
+            "accessible": true,
+            "collapsable": false,
+            "focusable": true,
+            "onBlur": [Function],
+            "onClick": [Function],
+            "onFocus": [Function],
+            "onResponderGrant": [Function],
+            "onResponderMove": [Function],
+            "onResponderRelease": [Function],
+            "onResponderTerminate": [Function],
+            "onResponderTerminationRequest": [Function],
+            "onStartShouldSetResponder": [Function],
+            "style": {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "gap": 14,
+              "minHeight": 64,
+              "paddingHorizontal": 16,
+              "paddingVertical": 10,
+            },
+            "testID": "app-icon-picker-DEFAULT",
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": null,
+                  "props": {
+                    "accessibilityIgnoresInvertColors": true,
+                    "source": {
+                      "uri": "https://example.com/icon.png",
+                    },
+                    "style": {
+                      "borderRadius": 10,
+                      "height": 44,
+                      "width": 44,
+                    },
+                  },
+                  "type": "Image",
+                },
+                {
+                  "children": null,
+                  "props": {
+                    "pointerEvents": "none",
+                    "style": {
+                      "borderColor": "#2A3349",
+                      "borderRadius": 10,
+                      "borderWidth": 0.5,
+                      "bottom": 0,
+                      "left": 0,
+                      "position": "absolute",
+                      "right": 0,
+                      "top": 0,
+                    },
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "style": {
+                  "borderRadius": 10,
+                  "height": 44,
+                  "overflow": "hidden",
+                  "width": 44,
+                },
+              },
+              "type": "View",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    "Sunset",
+                  ],
+                  "props": {
+                    "numberOfLines": 1,
+                    "style": {
+                      "color": "#EDF1F8",
+                      "fontSize": 16,
+                      "fontWeight": "600",
+                      "letterSpacing": -0.2,
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "style": {
+                  "flex": 1,
+                },
+              },
+              "type": "View",
+            },
+            {
+              "children": [
+                {
+                  "children": null,
+                  "props": {
+                    "style": {
+                      "backgroundColor": "#F2A93B",
+                      "borderRadius": 5,
+                      "height": 10,
+                      "width": 10,
+                    },
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "style": {
+                  "alignItems": "center",
+                  "borderColor": "#F2A93B",
+                  "borderRadius": 11,
+                  "borderStyle": "solid",
+                  "borderWidth": 2,
+                  "height": 22,
+                  "justifyContent": "center",
+                  "width": 22,
+                },
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "accessibilityLabel": "Sunset",
+            "accessibilityRole": "radio",
+            "accessibilityState": {
+              "busy": undefined,
+              "checked": true,
+              "disabled": false,
+              "expanded": undefined,
+              "selected": undefined,
+            },
+            "accessibilityValue": {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            },
+            "accessible": true,
+            "collapsable": false,
+            "focusable": true,
+            "onBlur": [Function],
+            "onClick": [Function],
+            "onFocus": [Function],
+            "onResponderGrant": [Function],
+            "onResponderMove": [Function],
+            "onResponderRelease": [Function],
+            "onResponderTerminate": [Function],
+            "onResponderTerminationRequest": [Function],
+            "onStartShouldSetResponder": [Function],
+            "style": {
+              "alignItems": "center",
+              "borderTopColor": "#2A3349",
+              "borderTopWidth": 0.5,
+              "flexDirection": "row",
+              "gap": 14,
+              "minHeight": 64,
+              "paddingHorizontal": 16,
+              "paddingVertical": 10,
+            },
+            "testID": "app-icon-picker-sunset",
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": null,
+                  "props": {
+                    "accessibilityIgnoresInvertColors": true,
+                    "source": {
+                      "uri": "https://example.com/icon.png",
+                    },
+                    "style": {
+                      "borderRadius": 10,
+                      "height": 44,
+                      "width": 44,
+                    },
+                  },
+                  "type": "Image",
+                },
+                {
+                  "children": null,
+                  "props": {
+                    "pointerEvents": "none",
+                    "style": {
+                      "borderColor": "#2A3349",
+                      "borderRadius": 10,
+                      "borderWidth": 0.5,
+                      "bottom": 0,
+                      "left": 0,
+                      "position": "absolute",
+                      "right": 0,
+                      "top": 0,
+                    },
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "style": {
+                  "borderRadius": 10,
+                  "height": 44,
+                  "overflow": "hidden",
+                  "width": 44,
+                },
+              },
+              "type": "View",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    "Midnight blue",
+                  ],
+                  "props": {
+                    "numberOfLines": 1,
+                    "style": {
+                      "color": "#EDF1F8",
+                      "fontSize": 16,
+                      "letterSpacing": -0.2,
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "style": {
+                  "flex": 1,
+                },
+              },
+              "type": "View",
+            },
+            {
+              "children": null,
+              "props": {
+                "style": {
+                  "alignItems": "center",
+                  "borderColor": "#2A3349",
+                  "borderRadius": 11,
+                  "borderStyle": "solid",
+                  "borderWidth": 2,
+                  "height": 22,
+                  "justifyContent": "center",
+                  "width": 22,
+                },
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "accessibilityLabel": "Midnight blue",
+            "accessibilityRole": "radio",
+            "accessibilityState": {
+              "busy": undefined,
+              "checked": false,
+              "disabled": false,
+              "expanded": undefined,
+              "selected": undefined,
+            },
+            "accessibilityValue": {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            },
+            "accessible": true,
+            "collapsable": false,
+            "focusable": true,
+            "onBlur": [Function],
+            "onClick": [Function],
+            "onFocus": [Function],
+            "onResponderGrant": [Function],
+            "onResponderMove": [Function],
+            "onResponderRelease": [Function],
+            "onResponderTerminate": [Function],
+            "onResponderTerminationRequest": [Function],
+            "onStartShouldSetResponder": [Function],
+            "style": {
+              "alignItems": "center",
+              "borderTopColor": "#2A3349",
+              "borderTopWidth": 0.5,
+              "flexDirection": "row",
+              "gap": 14,
+              "minHeight": 64,
+              "paddingHorizontal": 16,
+              "paddingVertical": 10,
+            },
+            "testID": "app-icon-picker-midnight_blue",
+          },
+          "type": "View",
+        },
+      ],
+      "props": {
+        "style": {
+          "backgroundColor": "#161C2C",
+          "borderColor": "#2A3349",
+          "borderRadius": 16,
+          "borderWidth": 0.5,
+          "overflow": "hidden",
+        },
+      },
+      "type": "View",
+    },
+  ],
+  "props": {
+    "accessibilityLabel": "App icon",
+    "accessibilityRole": "radiogroup",
+    "accessibilityState": {
+      "busy": false,
+      "disabled": false,
+    },
+    "testID": "app-icon-picker",
+  },
+  "type": "View",
+}
+`;
+
+exports[`list light (pending: true): ios 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": null,
+                      "props": {
+                        "style": {
+                          "backgroundColor": "#E8950F",
+                          "borderRadius": 44,
+                          "height": 18.48,
+                          "width": 18.48,
+                        },
+                      },
+                      "type": "View",
+                    },
+                  ],
+                  "props": {
+                    "style": {
+                      "alignItems": "center",
+                      "backgroundColor": "#141B2D",
+                      "borderRadius": 10,
+                      "height": 44,
+                      "justifyContent": "center",
+                      "width": 44,
+                    },
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": null,
+                  "props": {
+                    "pointerEvents": "none",
+                    "style": {
+                      "borderColor": "#DCE3EC",
+                      "borderRadius": 10,
+                      "borderWidth": 0.5,
+                      "bottom": 0,
+                      "left": 0,
+                      "position": "absolute",
+                      "right": 0,
+                      "top": 0,
+                    },
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "style": {
+                  "borderRadius": 10,
+                  "height": 44,
+                  "overflow": "hidden",
+                  "width": 44,
+                },
+              },
+              "type": "View",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    "Default",
+                  ],
+                  "props": {
+                    "numberOfLines": 1,
+                    "style": {
+                      "color": "#141B2D",
+                      "fontSize": 16,
+                      "letterSpacing": -0.2,
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "style": {
+                  "flex": 1,
+                },
+              },
+              "type": "View",
+            },
+            {
+              "children": null,
+              "props": {
+                "style": {
+                  "alignItems": "center",
+                  "borderColor": "#DCE3EC",
+                  "borderRadius": 11,
+                  "borderStyle": "solid",
+                  "borderWidth": 2,
+                  "height": 22,
+                  "justifyContent": "center",
+                  "width": 22,
+                },
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "accessibilityLabel": "Default",
+            "accessibilityRole": "radio",
+            "accessibilityState": {
+              "busy": undefined,
+              "checked": false,
+              "disabled": false,
+              "expanded": undefined,
+              "selected": undefined,
+            },
+            "accessibilityValue": {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            },
+            "accessible": true,
+            "collapsable": false,
+            "focusable": true,
+            "onBlur": [Function],
+            "onClick": [Function],
+            "onFocus": [Function],
+            "onResponderGrant": [Function],
+            "onResponderMove": [Function],
+            "onResponderRelease": [Function],
+            "onResponderTerminate": [Function],
+            "onResponderTerminationRequest": [Function],
+            "onStartShouldSetResponder": [Function],
+            "style": {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "gap": 14,
+              "minHeight": 64,
+              "paddingHorizontal": 16,
+              "paddingVertical": 10,
+            },
+            "testID": "app-icon-picker-DEFAULT",
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": null,
+                  "props": {
+                    "accessibilityIgnoresInvertColors": true,
+                    "source": {
+                      "uri": "https://example.com/icon.png",
+                    },
+                    "style": {
+                      "borderRadius": 10,
+                      "height": 44,
+                      "width": 44,
+                    },
+                  },
+                  "type": "Image",
+                },
+                {
+                  "children": null,
+                  "props": {
+                    "pointerEvents": "none",
+                    "style": {
+                      "borderColor": "#DCE3EC",
+                      "borderRadius": 10,
+                      "borderWidth": 0.5,
+                      "bottom": 0,
+                      "left": 0,
+                      "position": "absolute",
+                      "right": 0,
+                      "top": 0,
+                    },
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "style": {
+                  "borderRadius": 10,
+                  "height": 44,
+                  "overflow": "hidden",
+                  "width": 44,
+                },
+              },
+              "type": "View",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    "Sunset",
+                  ],
+                  "props": {
+                    "numberOfLines": 1,
+                    "style": {
+                      "color": "#141B2D",
+                      "fontSize": 16,
+                      "letterSpacing": -0.2,
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "style": {
+                  "flex": 1,
+                },
+              },
+              "type": "View",
+            },
+            {
+              "children": null,
+              "props": {
+                "style": {
+                  "alignItems": "center",
+                  "borderColor": "#DCE3EC",
+                  "borderRadius": 11,
+                  "borderStyle": "solid",
+                  "borderWidth": 2,
+                  "height": 22,
+                  "justifyContent": "center",
+                  "width": 22,
+                },
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "accessibilityLabel": "Sunset",
+            "accessibilityRole": "radio",
+            "accessibilityState": {
+              "busy": undefined,
+              "checked": false,
+              "disabled": false,
+              "expanded": undefined,
+              "selected": undefined,
+            },
+            "accessibilityValue": {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            },
+            "accessible": true,
+            "collapsable": false,
+            "focusable": true,
+            "onBlur": [Function],
+            "onClick": [Function],
+            "onFocus": [Function],
+            "onResponderGrant": [Function],
+            "onResponderMove": [Function],
+            "onResponderRelease": [Function],
+            "onResponderTerminate": [Function],
+            "onResponderTerminationRequest": [Function],
+            "onStartShouldSetResponder": [Function],
+            "style": {
+              "alignItems": "center",
+              "borderTopColor": "#DCE3EC",
+              "borderTopWidth": 0.5,
+              "flexDirection": "row",
+              "gap": 14,
+              "minHeight": 64,
+              "paddingHorizontal": 16,
+              "paddingVertical": 10,
+            },
+            "testID": "app-icon-picker-sunset",
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": null,
+                  "props": {
+                    "accessibilityIgnoresInvertColors": true,
+                    "source": {
+                      "uri": "https://example.com/icon.png",
+                    },
+                    "style": {
+                      "borderRadius": 10,
+                      "height": 44,
+                      "width": 44,
+                    },
+                  },
+                  "type": "Image",
+                },
+                {
+                  "children": null,
+                  "props": {
+                    "pointerEvents": "none",
+                    "style": {
+                      "borderColor": "#DCE3EC",
+                      "borderRadius": 10,
+                      "borderWidth": 0.5,
+                      "bottom": 0,
+                      "left": 0,
+                      "position": "absolute",
+                      "right": 0,
+                      "top": 0,
+                    },
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "style": {
+                  "borderRadius": 10,
+                  "height": 44,
+                  "overflow": "hidden",
+                  "width": 44,
+                },
+              },
+              "type": "View",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    "Midnight blue",
+                  ],
+                  "props": {
+                    "numberOfLines": 1,
+                    "style": {
+                      "color": "#141B2D",
+                      "fontSize": 16,
+                      "fontWeight": "600",
+                      "letterSpacing": -0.2,
+                    },
+                  },
+                  "type": "Text",
+                },
+                {
+                  "children": [
+                    "Applies when you leave the app",
+                  ],
+                  "props": {
+                    "numberOfLines": 2,
+                    "style": {
+                      "color": "#9A5700",
+                      "fontSize": 13,
+                      "marginTop": 2,
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "style": {
+                  "flex": 1,
+                },
+              },
+              "type": "View",
+            },
+            {
+              "children": [
+                {
+                  "children": null,
+                  "props": {
+                    "style": {
+                      "backgroundColor": "#E8950F",
+                      "borderRadius": 5,
+                      "height": 10,
+                      "width": 10,
+                    },
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "style": {
+                  "alignItems": "center",
+                  "borderColor": "#E8950F",
+                  "borderRadius": 11,
+                  "borderStyle": "dashed",
+                  "borderWidth": 2,
+                  "height": 22,
+                  "justifyContent": "center",
+                  "width": 22,
+                },
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "accessibilityHint": "Applies when you leave the app",
+            "accessibilityLabel": "Midnight blue",
+            "accessibilityRole": "radio",
+            "accessibilityState": {
+              "busy": undefined,
+              "checked": true,
+              "disabled": false,
+              "expanded": undefined,
+              "selected": undefined,
+            },
+            "accessibilityValue": {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            },
+            "accessible": true,
+            "collapsable": false,
+            "focusable": true,
+            "onBlur": [Function],
+            "onClick": [Function],
+            "onFocus": [Function],
+            "onResponderGrant": [Function],
+            "onResponderMove": [Function],
+            "onResponderRelease": [Function],
+            "onResponderTerminate": [Function],
+            "onResponderTerminationRequest": [Function],
+            "onStartShouldSetResponder": [Function],
+            "style": {
+              "alignItems": "center",
+              "borderTopColor": "#DCE3EC",
+              "borderTopWidth": 0.5,
+              "flexDirection": "row",
+              "gap": 14,
+              "minHeight": 64,
+              "paddingHorizontal": 16,
+              "paddingVertical": 10,
+            },
+            "testID": "app-icon-picker-midnight_blue",
+          },
+          "type": "View",
+        },
+      ],
+      "props": {
+        "style": {
+          "backgroundColor": "#FFFFFF",
+          "borderColor": "#DCE3EC",
+          "borderRadius": 16,
+          "borderWidth": 0.5,
+          "overflow": "hidden",
+        },
+      },
+      "type": "View",
+    },
+  ],
+  "props": {
+    "accessibilityLabel": "App icon",
+    "accessibilityRole": "radiogroup",
+    "accessibilityState": {
+      "busy": false,
+      "disabled": false,
+    },
+    "testID": "app-icon-picker",
+  },
+  "type": "View",
+}
+`;

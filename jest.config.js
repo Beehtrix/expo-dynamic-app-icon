@@ -14,5 +14,6 @@ module.exports = {
     testRegex: "/__tests__/.*-test\\.tsx?$",
     testPathIgnorePatterns: ["/node_modules/", "/src/__tests__/(index|mock|web)-test\\.ts$"],
     clearMocks: true,
+    snapshotResolver: `<rootDir>/scripts/jest/snapshotResolver.${platform}.js`,
   })),
 };
