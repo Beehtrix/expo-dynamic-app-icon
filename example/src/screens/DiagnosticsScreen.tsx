@@ -24,6 +24,7 @@ const LINKS = [
   "edai://icon/<name>?apply=now|background|nextLaunch",
   "edai://reset?apply=now",
   "edai://state",
+  "edai://theme/on|off",
 ];
 
 export function DiagnosticsScreen() {

@@ -163,12 +163,14 @@ export function ToggleRow({
   value,
   onChange,
   testID,
+  disabled,
 }: {
   title: string;
   note?: string;
   value: boolean;
   onChange(value: boolean): void;
   testID?: string;
+  disabled?: boolean;
 }) {
   const t = useTheme();
   return (
@@ -180,6 +182,7 @@ export function ToggleRow({
       <Switch
         testID={testID}
         value={value}
+        disabled={disabled}
         onValueChange={onChange}
         trackColor={{ true: t.accent, false: t.border }}
         thumbColor="#FFFFFF"

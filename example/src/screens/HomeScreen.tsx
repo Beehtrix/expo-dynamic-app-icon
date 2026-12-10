@@ -6,6 +6,7 @@ import {
 import { useEffect, useMemo } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 
+import { ThemeFollowCard } from "../components/ThemeFollowCard";
 import {
   Button,
   Card,
@@ -110,6 +111,8 @@ export function HomeScreen() {
             : "iOS ignores this. The icon changes right away and iOS shows its own alert. The setting is kept so the same code runs on Android."}
         </Text>
       </Card>
+
+      <ThemeFollowCard />
 
       <SectionLabel
         title="Live state"

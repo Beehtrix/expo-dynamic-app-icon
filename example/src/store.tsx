@@ -204,7 +204,7 @@ export function ShowcaseProvider({ children }: { children: ReactNode }) {
             result.ok ? "handled" : result.code ?? "failed",
             result.ok ? "success" : "danger",
             result.ok
-              ? `${result.action}${result.name ? ` ${result.name}` : ""}${result.apply ? ` (apply ${result.apply})` : ""}`
+              ? `${result.action}${result.name ? ` ${result.name}` : ""}${result.theme ? ` ${result.theme}` : ""}${result.apply ? ` (apply ${result.apply})` : ""}`
               : `${url}: ${result.message ?? ""}`,
           ),
         ),

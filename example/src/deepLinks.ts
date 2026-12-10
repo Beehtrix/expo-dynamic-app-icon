@@ -5,6 +5,7 @@ import {
   type IconState,
   isIconError,
   setAppIcon,
+  setThemeIcons,
 } from "@howincodes/expo-dynamic-app-icon";
 
 /**
@@ -13,6 +14,8 @@ import {
  *   edai://icon/<name>[?apply=now|background|nextLaunch]
  *   edai://reset[?apply=...]
  *   edai://state
+ *   edai://theme/on    follow the system theme (light: "light", dark: "dark"), Android
+ *   edai://theme/off   stop following the system theme
  *
  * Every handled link prints one line `EDAI_RESULT {json}` (logcat tag
  * ReactNativeJS), success or not.
@@ -21,16 +24,22 @@ export type LinkAction =
   | { kind: "icon"; name: string; apply: string | null }
   | { kind: "reset"; apply: string | null }
   | { kind: "state" }
+  | { kind: "theme"; on: boolean }
   | { kind: "invalid"; reason: string };
+
+/** The pair `edai://theme/on` follows: the "light" icon in light mode, "dark" in dark mode. */
+export const THEME_ICONS = { light: "light", dark: "dark" } as const;
 
 export interface LinkResult {
   url: string;
-  action: "icon" | "reset" | "state" | "invalid";
+  action: "icon" | "reset" | "state" | "theme" | "invalid";
   name: string | null;
   apply: string | null;
   ok: boolean;
-  /** The icon setAppIcon resolved with. */
+  /** The icon setAppIcon resolved with; for theme links, what is followed afterwards (JSON, "null" when off). */
   result: string | null;
+  /** Theme links only: "on" or "off". */
+  theme: "on" | "off" | null;
   code: string | null;
   message: string | null;
   state: IconState | null;
@@ -58,6 +67,11 @@ export function parseLink(url: string): LinkAction {
   }
   if (host === "reset") return { kind: "reset", apply };
   if (host === "state") return { kind: "state" };
+  if (host === "theme") {
+    const mode = path.toLowerCase();
+    if (mode === "on" || mode === "off") return { kind: "theme", on: mode === "on" };
+    return { kind: "invalid", reason: `theme expects "on" or "off", received "${path}"` };
+  }
   return { kind: "invalid", reason: `unknown action "${host}"` };
 }
 
@@ -77,6 +91,7 @@ export async function runLink(url: string): Promise<LinkResult> {
     action: action.kind,
     name: action.kind === "icon" ? action.name : action.kind === "reset" ? "DEFAULT" : null,
     apply: action.kind === "icon" || action.kind === "reset" ? action.apply : null,
+    theme: action.kind === "theme" ? (action.on ? "on" : "off") : null,
     ok: false,
     result: null,
     code: null,
@@ -90,6 +105,19 @@ export async function runLink(url: string): Promise<LinkResult> {
   }
   if (action.kind === "state") {
     return { ...base, ok: true, state: await readState() };
+  }
+  if (action.kind === "theme") {
+    try {
+      const followed = await setThemeIcons(action.on ? THEME_ICONS : null);
+      return { ...base, ok: true, result: JSON.stringify(followed), state: await readState() };
+    } catch (error) {
+      return {
+        ...base,
+        code: isIconError(error) ? error.code : "UNEXPECTED",
+        message: error instanceof Error ? error.message : String(error),
+        state: await readState(),
+      };
+    }
   }
 
   const name = action.kind === "icon" ? (action.name as IconName) : null;
