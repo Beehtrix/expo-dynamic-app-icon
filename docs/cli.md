@@ -54,6 +54,8 @@ without running any config plugins, and then finds this package's plugin options
 | Previews | A per-icon `preview` image exists; a `.icon` alternate without one has no preview when prebuild ran without Xcode 26 | error / info |
 | Size | Estimated app-size cost of each alternate icon | info |
 
+The image rules in the `Images`, `iOS` and `Android` rows are listed per platform, with the sizes and the transparency each layer needs, in [icon-assets.md](./icon-assets.md).
+
 The size estimate scales each source file by the pixels the plugin renders from it. For iOS
 that is the 1024px image plus the smaller renditions that `actool` derives. For Android it is
 the 432px adaptive layers, or the five legacy densities in square and round form. Treat it as a
