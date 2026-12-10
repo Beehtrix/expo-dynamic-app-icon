@@ -4,7 +4,7 @@ import "@howincodes/expo-dynamic-app-icon";
 
 declare module "@howincodes/expo-dynamic-app-icon" {
   interface DynamicAppIconRegistry {
-    IconName: "light" | "dark" | "themed" | "sun" | "iosOnly" | "androidOnly";
+    IconName: "light" | "dark" | "themed" | "holiday" | "sun" | "moon" | "iosOnly" | "androidOnly";
   }
 }
 
