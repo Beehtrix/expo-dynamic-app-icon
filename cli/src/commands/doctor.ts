@@ -701,9 +701,11 @@ export function formatDoctor(report: DoctorReport, c: Painter, sym = symbols()):
         ? 'warning'
         : 'ok';
     lines.push(`  ${mark(worst)} ${c.bold(icon.key)}`);
-    const width = Math.max(0, ...icon.images.map((im) => ROLE_LABEL[im.role].length));
+    const roleLabel = (im: ImageReport) =>
+      im.platform === 'ios' && /\.icon\/?$/.test(im.path) ? 'iOS Liquid Glass' : ROLE_LABEL[im.role];
+    const width = Math.max(0, ...icon.images.map((im) => roleLabel(im).length));
     for (const im of icon.images) {
-      const label = ROLE_LABEL[im.role].padEnd(width);
+      const label = roleLabel(im).padEnd(width);
       const facts: string[] = [];
       if (im.width) facts.push(`${im.width}×${im.height}`);
       if (im.format) facts.push(im.format.toUpperCase());
