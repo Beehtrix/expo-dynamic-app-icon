@@ -21,7 +21,7 @@ import {
 const WARNING_TAG = "@howincodes/expo-dynamic-app-icon";
 const MODULE_NAME = "@howincodes/expo-dynamic-app-icon";
 /** Bump when the rendering changes, so cached previews are rendered again. */
-const RENDER_VERSION = 1;
+const RENDER_VERSION = 2;
 
 /** Folder of the generated PNGs, relative to the project root. */
 export const PREVIEWS_DIR = path.join(".expo-dynamic-app-icon", "previews");
@@ -334,7 +334,8 @@ function renderGlass(ictool: string, file: string, size: number): Buffer {
       ],
       { stdio: ["ignore", "ignore", "pipe"], timeout: 60_000 },
     );
-    return fs.readFileSync(out);
+    // ictool writes 16-bit PNGs; re-encode as 8-bit RGBA (a third of the size).
+    return PNG.sync.write(PNG.sync.read(fs.readFileSync(out)));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
