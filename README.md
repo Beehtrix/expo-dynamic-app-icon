@@ -483,6 +483,8 @@ npm run build && npm run build:jest && npm run build:plugin && npm run build:cli
 npm run check:pack
 ```
 
+The [example app](./example/README.md) runs the package on a simulator or a device and shows the icon picker, the light and dark previews and the schedule rules.
+
 See [CONTRIBUTING.md](./CONTRIBUTING.md). Bug reports and pull requests are welcome at [github.com/farisbasha/expo-dynamic-app-icon](https://github.com/farisbasha/expo-dynamic-app-icon/issues). See the [changelog](./CHANGELOG.md) for release notes.
 
 ## License
