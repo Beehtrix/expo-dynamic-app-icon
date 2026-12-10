@@ -56,7 +56,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  */
 export function looksLikeIconEntry(value: unknown): boolean {
   if (!isPlainObject(value)) return false;
-  const keys = Object.keys(value);
+  // "preview" (4.0) is an image path next to the platform entries.
+  const keys = Object.keys(value).filter((k) => k !== 'preview');
   if (!keys.length || !keys.every((k) => k === 'ios' || k === 'android')) return false;
   return keys.every((k) => {
     const entry = value[k];
@@ -70,7 +71,7 @@ export function isOptionsForm(options: unknown): options is { icons: Record<stri
 }
 
 /** Top-level keys allowed next to `icons` in the options form. */
-export const OPTION_KEYS = ['icons', 'ios', 'android', 'typesFile'];
+export const OPTION_KEYS = ['icons', 'ios', 'android', 'typesFile', 'previews'];
 
 /** The icon map of plugin options in either form. */
 export function iconMapOf(options: Record<string, unknown>): Record<string, unknown> {

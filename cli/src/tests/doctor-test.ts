@@ -4,6 +4,7 @@ import * as path from 'path';
 import { runDoctor, formatDoctor } from '../commands/doctor';
 import { createImage } from '../image';
 import { run } from '../index';
+import { hashInputs, PREVIEWS_DIR } from '../previews';
 import { painter } from '../ui';
 import { captureOutput, jpegHeader, logo, makeProject, NAVY, removeDir, writePng } from './fixtures';
 
@@ -280,6 +281,102 @@ describe('doctor', () => {
       dirs.push(old);
       writeIcon(old, iconJson, ['sun.svg']);
       expect(run4(old).issues).toContainEqual(expect.objectContaining({ code: 'ios-icon-composer', level: 'error' }));
+    });
+  });
+
+  describe('picker previews and theme following (4.0)', () => {
+    const icons = { summer: good };
+    const setup = (options: unknown = { icons }) => {
+      const dir = makeProject({ pluginVersion: '4.0.0', options });
+      dirs.push(dir);
+      writeImages(dir);
+      return dir;
+    };
+    /** Write previews the way the plugin does. */
+    const writePreviews = (dir: string, names = ['summer']) => {
+      const previews = path.join(dir, PREVIEWS_DIR);
+      fs.mkdirSync(previews, { recursive: true });
+      const sources: Record<string, unknown> = {};
+      for (const name of names) {
+        fs.writeFileSync(path.join(previews, `${name}.png`), 'png');
+        const inputs = ['./img/ios.png'];
+        sources[`${name}.png`] = { icon: name, inputs, sha1: hashInputs(dir, inputs) };
+      }
+      fs.writeFileSync(path.join(previews, 'manifest.json'), JSON.stringify({ version: 1, files: {}, sources }));
+      fs.writeFileSync(
+        path.join(dir, 'expo-dynamic-app-icon-previews.ts'),
+        names.map((n) => `  ${JSON.stringify(n)}: require("./x.png"),`).join('\n')
+      );
+    };
+
+    it('says nothing before the first prebuild, and warns once the project is prebuilt', () => {
+      const dir = setup();
+      expect(codesOf(runDoctor({ projectRoot: dir }))).toEqual([]);
+      fs.mkdirSync(path.join(dir, 'android'));
+      expect(codesOf(runDoctor({ projectRoot: dir }))).toEqual(['previews-missing']);
+    });
+
+    it('accepts up-to-date previews and reports stale ones', () => {
+      const dir = setup();
+      writePreviews(dir);
+      // The fixture config has no primary icon image, so there is no DEFAULT preview to check.
+      expect(codesOf(runDoctor({ projectRoot: dir }))).toEqual([]);
+
+      fs.writeFileSync(path.join(dir, 'img/ios.png'), 'changed');
+      const stale = runDoctor({ projectRoot: dir });
+      expect(stale.issues).toContainEqual(
+        expect.objectContaining({ code: 'preview-stale', key: 'summer', level: 'warning' })
+      );
+    });
+
+    it('reports a missing module, a missing PNG, a renamed image and orphans', () => {
+      const dir = setup();
+      writePreviews(dir, ['summer', 'gone']);
+      fs.rmSync(path.join(dir, PREVIEWS_DIR, 'summer.png'));
+      let r = runDoctor({ projectRoot: dir });
+      expect(r.issues).toContainEqual(expect.objectContaining({ code: 'preview-stale', key: 'summer' }));
+      expect(r.issues).toContainEqual(expect.objectContaining({ code: 'preview-orphan', level: 'info' }));
+
+      writePreviews(dir);
+      fs.rmSync(path.join(dir, 'expo-dynamic-app-icon-previews.ts'));
+      r = runDoctor({ projectRoot: dir });
+      expect(codesOf(r)).toEqual(['previews-module-missing']);
+
+      const moved = setup({ icons: { summer: { ...good, ios: './img/ios-dark.png' } } });
+      writePreviews(moved);
+      expect(runDoctor({ projectRoot: moved }).issues).toContainEqual(
+        expect.objectContaining({ code: 'preview-stale', message: expect.stringMatching(/other images/) })
+      );
+    });
+
+    it('skips the check with previews: false and accepts a preview image per icon', () => {
+      const dir = setup({ icons: { summer: { ...good, preview: './img/ios.png' } }, previews: false });
+      fs.mkdirSync(path.join(dir, 'android'));
+      expect(codesOf(runDoctor({ projectRoot: dir }))).toEqual([]);
+      const missing = setup({ icons: { summer: { ...good, preview: './img/nope.png' } }, previews: false });
+      expect(codesOf(runDoctor({ projectRoot: missing }))).toEqual(['image-missing']);
+    });
+
+    it('validates android.followSystemTheme', () => {
+      const night = { ios: good.ios };
+      const codes = (followSystemTheme: unknown) =>
+        codesOf(runDoctor({ projectRoot: setup({ icons: { summer: good, night }, android: { followSystemTheme } }) }), 'error');
+      expect(codes({ dark: 'summer' })).toEqual([]);
+      expect(codes({ light: 'summer', dark: null })).toEqual([]);
+      expect(codes({ dark: 'night' })).toEqual(['android-theme-invalid']);
+      expect(codes({ dark: 'typo' })).toEqual(['android-theme-invalid']);
+      expect(codes({ light: 'summer', dark: 'summer' })).toEqual(['android-theme-invalid']);
+      expect(codes('summer')).toEqual(['android-theme-invalid']);
+    });
+
+    it('hashes like the plugin', () => {
+      const dir = setup();
+      fs.writeFileSync(path.join(dir, 'abc.txt'), 'abc');
+      fs.mkdirSync(path.join(dir, 'x.icon'));
+      fs.writeFileSync(path.join(dir, 'x.icon', 'icon.json'), '{}');
+      // Same literals as plugin/src/__tests__/previews-test.ts.
+      expect(hashInputs(dir, ['./abc.txt'])).toBe('a9993e364706816aba3e25717850c26c9cd0d89d');
+      expect(hashInputs(dir, ['./abc.txt', './x.icon'])).toBe('f945306eafa80a438859f6a3a08a9d15ae5eb927');
     });
   });
 });
