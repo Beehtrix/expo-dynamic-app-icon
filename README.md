@@ -147,6 +147,8 @@ Each icon entry:
 
 An icon with only an `ios` entry does not exist on Android (and the other way round): `setAppIcon` rejects with `UNKNOWN_ICON` there, and `getAvailableIcons()` does not list it.
 
+Sizes, transparency, the Android safe zone and the `doctor` rule for each image are collected per platform in [docs/icon-assets.md](./docs/icon-assets.md).
+
 ## API
 
 ### `setAppIcon(name, options?)`
