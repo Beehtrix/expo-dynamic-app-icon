@@ -9,12 +9,13 @@ checked out.
 The app has three tabs:
 
 - **Icons** — a grid of every icon in the plugin config, each with the preview the plugin renders
-  at prebuild. A preview follows the system theme: light mode shows the light image, dark mode the
-  dark one, so an icon with a dark variant looks right in both. Pick an icon, then choose when it
-  applies (`Background` (default), `Next launch` or `Now`) and press the switch button. The
-  `Auto` / `Light` / `Dark` button in the header changes the app's own appearance, so you can see
-  the light and dark previews next to each other. On Android, the "Follow the system theme" card
-  sets the light and dark icons that switch with the phone theme.
+  at prebuild. Daylight and Midnight are two of those icons, not two themes: every icon has one
+  preview, and a preview does not follow the system theme. Choose the apply mode under "When it
+  applies" first (`Background` (default), `Next launch` or `Now`, Android only), then tap an icon
+  in the grid to switch to it. The `Auto` / `Light` / `Dark` button in the header changes the
+  app's own appearance (the picker's colours), not the previews. On Android, the "Follow system
+  theme" card turns following on with Daylight in light mode and Midnight in dark mode; on iOS 18
+  and later the home screen switches each icon's dark and tinted variants by itself.
 - **Schedules** — calendar rules that switch to an icon on a date and back again, resolved on the
   device with `resolveIconSchedule`. The log under the rules shows what each run did.
 - **Diagnostics** — the error codes the library reports, the icon change events, and the deep links
